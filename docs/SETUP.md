@@ -7,8 +7,8 @@
 1. [必要なもの](#1-必要なもの)
 2. [事前準備](#2-事前準備)
 3. [プロジェクトのセットアップ](#3-プロジェクトのセットアップ)
-4. [データベースのセットアップ](#4-データベースのセットアップ)
-5. [環境変数の設定](#5-環境変数の設定)
+4. [環境変数の設定](#4-環境変数の設定) ⭐ **重要！データベース設定の前に必須**
+5. [データベースのセットアップ](#5-データベースのセットアップ)
 6. [アプリケーションの起動](#6-アプリケーションの起動)
 7. [トラブルシューティング](#7-トラブルシューティング)
 8. [次のステップ](#8-次のステップ)
@@ -157,87 +157,41 @@ found 0 vulnerabilities
 
 ---
 
-## 4. データベースのセットアップ
+## 4. 環境変数の設定
 
-### 4.1 Prismaとは?
+⚠️ **超重要！** この手順は**データベース設定の前に**必ず実行してください！
 
-Prismaは、データベースを簡単に扱うためのツールです。
-
-### 4.2 Prismaの初期化
-
-**ステップ1: Prismaクライアントの生成**
-
-```bash
-npx prisma generate
-```
-
-**何が起こる?**
-- Prismaが `schema.prisma` を読み込む
-- データベースにアクセスするためのコードを自動生成
-
-**期待される出力:**
-```
-✔ Generated Prisma Client
-```
-
-**ステップ2: データベースの作成**
-
-```bash
-npx prisma db push
-```
-
-**何が起こる?**
-- SQLiteデータベースファイル `dev.db` が作成される
-- テーブル (User, Post, Like等) が作成される
-
-**期待される出力:**
-```
-The database is now in sync with your Prisma schema.
-```
-
-✅ **成功した場合:**
-プロジェクトフォルダに `prisma/dev.db` ファイルができているはずです。
-
-### 4.3 データベースの確認 (任意)
-
-Prisma Studioで、データベースをブラウザで確認できます。
-
-```bash
-npx prisma studio
-```
-
-**何が起こる?**
-- ブラウザが自動的に開く
-- データベースの内容を見たり編集したりできる
-
-**URL:** http://localhost:5555
-
----
-
-## 5. 環境変数の設定
-
-### 5.1 環境変数とは?
+### 4.1 環境変数とは?
 
 環境変数は、APIキーやパスワードなど、秘密にしたい情報を保存する場所です。
 
-### 5.2 .envファイルの作成
+### 4.2 .envファイルの作成
 
 **ステップ1: テンプレートをコピー**
 
+**Mac/Linuxの場合:**
 ```bash
 cp .env.example .env
 ```
 
-**Windowsの場合:**
+**Windowsの場合（コマンドプロンプト）:**
 ```bash
 copy .env.example .env
 ```
+
+**Windowsの場合（PowerShell）:**
+```powershell
+Copy-Item .env.example .env
+```
+
+✅ **確認方法:**
+プロジェクトフォルダに `.env` ファイルができているはずです。
 
 **ステップ2: .envファイルを編集**
 
 VS Codeで `.env` ファイルを開きます。
 
-### 5.3 必須の設定
+### 4.3 必須の設定
 
 以下の項目は**必ず**設定してください:
 
@@ -245,29 +199,37 @@ VS Codeで `.env` ファイルを開きます。
 ```env
 DATABASE_URL="file:./dev.db"
 ```
-→ そのままでOKです！
+→ **そのままでOKです！** 変更不要
 
 #### NEXTAUTH_URL
 ```env
 NEXTAUTH_URL="http://localhost:3000"
 ```
-→ ローカル開発の場合、そのままでOK！
+→ **ローカル開発の場合、そのままでOK！** 変更不要
 
 #### NEXTAUTH_SECRET
 ```env
 NEXTAUTH_SECRET="your-secret-key-here-change-in-production"
 ```
 
+⚠️ **この値は必ず変更してください！**
+
 **秘密鍵の生成方法:**
 
-ターミナルで以下を実行:
+**Mac/Linuxの場合:**
 ```bash
 openssl rand -base64 32
 ```
 
 **Windowsの場合 (opensslがない場合):**
 
-以下のサイトで生成:
+方法1: PowerShellで生成
+```powershell
+[Convert]::ToBase64String((1..32 | ForEach-Object { Get-Random -Minimum 0 -Maximum 256 }))
+```
+
+方法2: オンラインで生成
+以下のサイトにアクセス:
 https://generate-secret.vercel.app/32
 
 生成された文字列をコピーして、`NEXTAUTH_SECRET` に貼り付けます。
@@ -277,11 +239,16 @@ https://generate-secret.vercel.app/32
 NEXTAUTH_SECRET="j3k4h5g6f7d8s9a0p1o2i3u4y5t6r7e8="
 ```
 
-### 5.4 OAuth設定 (Google & Twitter)
+### 4.4 OAuth設定 (オプション - 後で設定可能)
 
-ログイン機能を使うには、GoogleとTwitterのAPIキーが必要です。
+⚠️ **初回セットアップ時はスキップ可能です**
 
-#### Google OAuth の設定
+ログイン機能を使うには、GoogleとTwitterのAPIキーが必要ですが、**アプリを動かすだけなら後で設定しても大丈夫**です。
+
+#### Google OAuth の設定 (後で設定する場合はスキップ)
+
+<details>
+<summary>クリックして展開</summary>
 
 **ステップ1: Google Cloud Platformにアクセス**
 
@@ -330,7 +297,12 @@ GOOGLE_CLIENT_ID="あなたのクライアントID.apps.googleusercontent.com"
 GOOGLE_CLIENT_SECRET="あなたのクライアントシークレット"
 ```
 
-#### Twitter OAuth の設定
+</details>
+
+#### Twitter OAuth の設定 (後で設定する場合はスキップ)
+
+<details>
+<summary>クリックして展開</summary>
 
 **ステップ1: Twitter Developer Portalにアクセス**
 
@@ -368,7 +340,14 @@ TWITTER_CLIENT_ID="あなたのクライアントID"
 TWITTER_CLIENT_SECRET="あなたのクライアントシークレット"
 ```
 
-### 5.5 Steam API の設定
+</details>
+
+### 4.5 Steam API の設定 (オプション - 後で設定可能)
+
+⚠️ **ゲーム検索機能を使う場合のみ必要** - 初回はスキップ可能
+
+<details>
+<summary>クリックして展開</summary>
 
 **ステップ1: Steam APIキーの取得**
 
@@ -384,7 +363,9 @@ TWITTER_CLIENT_SECRET="あなたのクライアントシークレット"
 STEAM_API_KEY="あなたのSteam APIキー"
 ```
 
-### 5.6 その他の設定 (オプション)
+</details>
+
+### 4.6 その他の設定 (オプション)
 
 ```env
 # Itch.io API (現在未使用)
@@ -396,11 +377,93 @@ ADMIN_EMAILS="admin@example.com,youremail@gmail.com"
 # キャッシュ期間 (秒)
 CACHE_DURATION_SECONDS="300"
 
-# AdMob (Android移植時に使用)
-NEXT_PUBLIC_ADMOB_BANNER_ID="ca-app-pub-3940256099942544/6300978111"
-NEXT_PUBLIC_ADMOB_INTERSTITIAL_ID="ca-app-pub-3940256099942544/1033173712"
-NEXT_PUBLIC_ADMOB_REWARD_ID="ca-app-pub-3940256099942544/5224354917"
+# Cron job認証 (キャッシュウォーミング用)
+CRON_SECRET="your-cron-secret-token"
+
+# 広告設定（テストモード）
+NEXT_PUBLIC_ADS_TEST_MODE="true"
+NEXT_PUBLIC_ADSENSE_CLIENT_ID="ca-pub-XXXXXXXXXXXXXXXX"
 ```
+
+### 4.7 .envファイルの確認
+
+保存したら、最低限以下の3つが設定されているか確認してください:
+
+```env
+DATABASE_URL="file:./dev.db"
+NEXTAUTH_URL="http://localhost:3000"
+NEXTAUTH_SECRET="（生成した秘密鍵）"
+```
+
+✅ これで環境変数の設定は完了です！次のステップに進みましょう。
+
+---
+
+## 5. データベースのセットアップ
+
+⚠️ **注意:** 必ず先に `.env` ファイルを作成してから、この手順を実行してください！
+
+### 5.1 Prismaとは?
+
+Prismaは、データベースを簡単に扱うためのツールです。
+
+### 5.2 Prismaの初期化
+
+**ステップ1: Prismaクライアントの生成**
+
+```bash
+npx prisma generate
+```
+
+**何が起こる?**
+- Prismaが `schema.prisma` を読み込む
+- データベースにアクセスするためのコードを自動生成
+
+**期待される出力:**
+```
+✔ Generated Prisma Client
+```
+
+**ステップ2: データベースの作成**
+
+```bash
+npx prisma db push
+```
+
+**何が起こる?**
+- SQLiteデータベースファイル `dev.db` が作成される
+- テーブル (User, Post, Like, Tag等) が作成される
+
+**期待される出力:**
+```
+Environment variables loaded from .env
+Prisma schema loaded from prisma\schema.prisma
+Datasource "db": SQLite database
+
+🚀  Your database is now in sync with your Prisma schema. Done in XXXms
+
+✔ Generated Prisma Client
+```
+
+✅ **成功した場合:**
+プロジェクトフォルダ内に `prisma/dev.db` ファイルができているはずです。
+
+⚠️ **エラーが出た場合:**
+「Environment variable not found: DATABASE_URL」というエラーが出た場合は、
+→ `.env` ファイルが作成されていないか、`DATABASE_URL` が設定されていません
+→ [セクション4](#4-環境変数の設定) に戻って `.env` ファイルを作成してください
+
+### 5.3 データベースの確認 (任意)
+
+Prisma Studioで、データベースをブラウザで確認できます。
+
+```bash
+npx prisma studio
+```
+
+**何が起こる?**
+- ブラウザが自動的に開く (http://localhost:5555)
+- データベースの内容を見たり編集したりできる
 
 ---
 

@@ -2,6 +2,16 @@
 
 Steam、Itch.ioのゲーム同接数をリアルタイムで検索し、ゲームの推薦を共有できるソーシャルプラットフォームです。
 
+## 🚀 クイックスタート
+
+**5分で始める:** [`QUICKSTART.md`](./QUICKSTART.md)
+
+**エラーが出た場合:** [`ERROR_FIX.md`](./ERROR_FIX.md)
+
+**詳細セットアップ:** [`docs/SETUP.md`](./docs/SETUP.md)
+
+---
+
 ## 主な機能
 
 ### ユーザー向け機能
