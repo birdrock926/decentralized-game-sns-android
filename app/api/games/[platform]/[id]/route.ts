@@ -12,7 +12,10 @@ export async function GET(
       return NextResponse.json({ error: 'Invalid platform' }, { status: 400 });
     }
 
-    const game = await GameAPIService.getGameDetails(id, platform);
+    // Get language from Accept-Language header
+    const acceptLanguage = request.headers.get('accept-language') || 'ja';
+
+    const game = await GameAPIService.getGameDetails(id, platform, acceptLanguage);
 
     if (!game) {
       return NextResponse.json({ error: 'Game not found' }, { status: 404 });

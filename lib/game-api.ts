@@ -92,7 +92,7 @@ export class GameAPIService {
   /**
    * Get detailed game information with caching
    */
-  static async getGameDetails(gameId: string, platform: "steam" | "itch"): Promise<GameData | null> {
+  static async getGameDetails(gameId: string, platform: "steam" | "itch", acceptLanguage: string = 'ja'): Promise<GameData | null> {
     // Check cache first
     const cached = await this.getCachedGame(gameId, platform);
     if (cached) {
@@ -103,7 +103,7 @@ export class GameAPIService {
     let gameData: GameData | null = null;
 
     if (platform === "steam") {
-      gameData = await this.fetchSteamGameDetails(gameId);
+      gameData = await this.fetchSteamGameDetails(gameId, acceptLanguage);
     } else if (platform === "itch") {
       gameData = await this.fetchItchGameDetails(gameId);
     }
@@ -133,31 +133,34 @@ export class GameAPIService {
   }
 
   /**
-   * Get browser language
+   * Parse Accept-Language header and convert to Steam language code
    */
-  private static getBrowserLanguage(): string {
-    if (typeof window !== 'undefined') {
-      const lang = navigator.language.toLowerCase();
-      // Map common language codes to Steam language codes
-      if (lang.startsWith('ja')) return 'japanese';
-      if (lang.startsWith('ko')) return 'korean';
-      if (lang.startsWith('zh-cn')) return 'schinese';
-      if (lang.startsWith('zh-tw') || lang.startsWith('zh-hk')) return 'tchinese';
-      if (lang.startsWith('fr')) return 'french';
-      if (lang.startsWith('de')) return 'german';
-      if (lang.startsWith('es')) return 'spanish';
-      if (lang.startsWith('pt')) return 'portuguese';
-      if (lang.startsWith('ru')) return 'russian';
-    }
+  private static parseAcceptLanguage(acceptLanguageHeader: string): string {
+    // Accept-Language format: "en-US,en;q=0.9,ja;q=0.8"
+    // Take the first language code
+    const lang = acceptLanguageHeader.split(',')[0].split(';')[0].toLowerCase();
+
+    // Map common language codes to Steam language codes
+    if (lang.startsWith('ja')) return 'japanese';
+    if (lang.startsWith('ko')) return 'korean';
+    if (lang.startsWith('zh-cn')) return 'schinese';
+    if (lang.startsWith('zh-tw') || lang.startsWith('zh-hk')) return 'tchinese';
+    if (lang.startsWith('fr')) return 'french';
+    if (lang.startsWith('de')) return 'german';
+    if (lang.startsWith('es')) return 'spanish';
+    if (lang.startsWith('pt')) return 'portuguese';
+    if (lang.startsWith('ru')) return 'russian';
+    if (lang.startsWith('en')) return 'english';
+
     return 'japanese'; // Default to Japanese for this app
   }
 
   /**
    * Fetch Steam game details
    */
-  private static async fetchSteamGameDetails(appId: string): Promise<GameData | null> {
+  private static async fetchSteamGameDetails(appId: string, acceptLanguage: string): Promise<GameData | null> {
     try {
-      const language = this.getBrowserLanguage();
+      const language = this.parseAcceptLanguage(acceptLanguage);
       const [detailsResponse, playerCount] = await Promise.all([
         axios.get(`https://store.steampowered.com/api/appdetails?appids=${appId}&l=${language}`),
         this.getSteamPlayerCount(appId),
@@ -278,9 +281,9 @@ export class GameAPIService {
   /**
    * Batch fetch multiple games
    */
-  static async batchGetGames(gameIds: Array<{ id: string; platform: "steam" | "itch" }>): Promise<GameData[]> {
+  static async batchGetGames(gameIds: Array<{ id: string; platform: "steam" | "itch" }>, acceptLanguage: string = 'ja'): Promise<GameData[]> {
     const results = await Promise.all(
-      gameIds.map(({ id, platform }) => this.getGameDetails(id, platform))
+      gameIds.map(({ id, platform }) => this.getGameDetails(id, platform, acceptLanguage))
     );
 
     return results.filter((game): game is GameData => game !== null);

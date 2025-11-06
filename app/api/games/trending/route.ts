@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { GameAPIService } from '@/lib/game-api';
 
 // Popular game IDs on Steam
@@ -15,14 +15,17 @@ const POPULAR_GAME_IDS = [
   '2357570', // Helldivers 2
 ];
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
     const gamesData = POPULAR_GAME_IDS.map(id => ({
       id,
       platform: 'steam' as const,
     }));
 
-    const games = await GameAPIService.batchGetGames(gamesData);
+    // Get language from Accept-Language header
+    const acceptLanguage = request.headers.get('accept-language') || 'ja';
+
+    const games = await GameAPIService.batchGetGames(gamesData, acceptLanguage);
 
     // Sort by current players (descending)
     const sorted = games.sort((a, b) => {
