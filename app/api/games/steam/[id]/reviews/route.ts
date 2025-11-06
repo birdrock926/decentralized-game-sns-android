@@ -1,15 +1,22 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { SteamClient } from '@/lib/steam-client';
 
+export const dynamic = 'force-dynamic';
+
 export async function GET(
   request: NextRequest,
   { params }: { params: { id: string } }
 ) {
   try {
     const { id } = params;
+    const searchParams = request.nextUrl.searchParams;
 
-    // トップレビューを取得（positive 3件、negative 3件）
-    const topReviews = await SteamClient.getTopReviews(id, 3);
+    // クエリパラメータから取得数と言語を取得
+    const count = parseInt(searchParams.get('count') || '3', 10);
+    const language = searchParams.get('language') || 'all';
+
+    // トップレビューを取得（言語フィルター付き）
+    const topReviews = await SteamClient.getTopReviews(id, count, language);
 
     return NextResponse.json(topReviews);
   } catch (error) {

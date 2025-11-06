@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { ThumbsUp, ThumbsDown, Clock, MessageSquare } from 'lucide-react';
 import Card from '@/components/ui/Card';
 import { SteamReview } from '@/lib/steam-client';
@@ -17,25 +17,101 @@ export default function SteamReviews({ gameId, platform }: SteamReviewsProps) {
     negative: [],
   });
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState<{ positive: boolean; negative: boolean }>({
+    positive: false,
+    negative: false,
+  });
   const [expandedReviews, setExpandedReviews] = useState<Set<string>>(new Set());
+  const [hasMoreReviews, setHasMoreReviews] = useState<{ positive: boolean; negative: boolean }>({
+    positive: true,
+    negative: true,
+  });
 
-  useEffect(() => {
-    const fetchReviews = async () => {
-      if (platform !== 'steam') return;
+  // ブラウザの言語を取得
+  const getLanguage = (): string => {
+    if (typeof window === 'undefined') return 'ja';
 
-      try {
-        setLoading(true);
-        const response = await axios.get(`/api/games/steam/${gameId}/reviews`);
-        setReviews(response.data);
-      } catch (error) {
-        console.error('Error fetching Steam reviews:', error);
-      } finally {
-        setLoading(false);
-      }
+    const browserLang = navigator.language || 'ja';
+    // Steam APIの言語コードに変換（例: ja-JP -> japanese, en-US -> english）
+    const langMap: Record<string, string> = {
+      'ja': 'japanese',
+      'ja-JP': 'japanese',
+      'en': 'english',
+      'en-US': 'english',
+      'en-GB': 'english',
+      'zh': 'schinese',
+      'zh-CN': 'schinese',
+      'zh-TW': 'tchinese',
+      'zh-HK': 'tchinese',
+      'ko': 'koreana',
+      'ko-KR': 'koreana',
+      'es': 'spanish',
+      'fr': 'french',
+      'de': 'german',
+      'it': 'italian',
+      'pt': 'portuguese',
+      'ru': 'russian',
     };
 
-    fetchReviews();
+    return langMap[browserLang] || langMap[browserLang.split('-')[0]] || 'english';
+  };
+
+  const fetchReviews = useCallback(async (count: number = 3) => {
+    if (platform !== 'steam') return;
+
+    try {
+      setLoading(true);
+      const language = getLanguage();
+      const response = await axios.get(`/api/games/steam/${gameId}/reviews`, {
+        params: { count, language },
+      });
+      setReviews(response.data);
+
+      // 取得したレビュー数が要求数より少ない場合、これ以上ないと判断
+      setHasMoreReviews({
+        positive: response.data.positive.length >= count,
+        negative: response.data.negative.length >= count,
+      });
+    } catch (error) {
+      console.error('Error fetching Steam reviews:', error);
+    } finally {
+      setLoading(false);
+    }
   }, [gameId, platform]);
+
+  const loadMoreReviews = async (type: 'positive' | 'negative') => {
+    if (platform !== 'steam') return;
+
+    try {
+      setLoadingMore({ ...loadingMore, [type]: true });
+      const language = getLanguage();
+      const currentCount = reviews[type].length;
+      const newCount = currentCount + 5; // 5件ずつ追加で読み込み
+
+      const response = await axios.get(`/api/games/steam/${gameId}/reviews`, {
+        params: { count: newCount, language },
+      });
+
+      setReviews((prev) => ({
+        ...prev,
+        [type]: response.data[type],
+      }));
+
+      // 取得したレビュー数が要求数より少ない場合、これ以上ないと判断
+      setHasMoreReviews((prev) => ({
+        ...prev,
+        [type]: response.data[type].length >= newCount,
+      }));
+    } catch (error) {
+      console.error(`Error loading more ${type} reviews:`, error);
+    } finally {
+      setLoadingMore({ ...loadingMore, [type]: false });
+    }
+  };
+
+  useEffect(() => {
+    fetchReviews();
+  }, [fetchReviews]);
 
   const formatPlaytime = (minutes: number): string => {
     if (minutes < 60) {
@@ -159,6 +235,17 @@ export default function SteamReviews({ gameId, platform }: SteamReviewsProps) {
             好評なレビュー
           </h3>
           {reviews.positive.map((review) => renderReview(review, true))}
+          {hasMoreReviews.positive && (
+            <div className="text-center mt-4">
+              <button
+                onClick={() => loadMoreReviews('positive')}
+                disabled={loadingMore.positive}
+                className="px-6 py-2 bg-green-600 hover:bg-green-700 disabled:bg-green-800 disabled:opacity-50 text-white rounded-lg font-medium transition-colors"
+              >
+                {loadingMore.positive ? '読み込み中...' : 'もっと読み込む'}
+              </button>
+            </div>
+          )}
         </div>
       )}
 
@@ -169,11 +256,23 @@ export default function SteamReviews({ gameId, platform }: SteamReviewsProps) {
             不評なレビュー
           </h3>
           {reviews.negative.map((review) => renderReview(review, false))}
+          {hasMoreReviews.negative && (
+            <div className="text-center mt-4">
+              <button
+                onClick={() => loadMoreReviews('negative')}
+                disabled={loadingMore.negative}
+                className="px-6 py-2 bg-red-600 hover:bg-red-700 disabled:bg-red-800 disabled:opacity-50 text-white rounded-lg font-medium transition-colors"
+              >
+                {loadingMore.negative ? '読み込み中...' : 'もっと読み込む'}
+              </button>
+            </div>
+          )}
         </div>
       )}
 
       <div className="text-center text-sm text-gray-500 mt-6">
         <p>これらのレビューはSteam ストアから取得されています</p>
+        <p className="text-xs mt-1">お使いの言語設定に基づいてフィルタリングされています</p>
       </div>
     </div>
   );

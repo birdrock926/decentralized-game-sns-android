@@ -221,15 +221,17 @@ export class SteamClient {
    * トップレビューを取得（positive/negativeそれぞれ上位を取得）
    * @param appId Steam App ID
    * @param count 各カテゴリーから取得する数（デフォルト: 3）
+   * @param language 言語フィルター（デフォルト: 'all'）
    */
   static async getTopReviews(
     appId: string,
-    count: number = 3
+    count: number = 3,
+    language: string = 'all'
   ): Promise<{ positive: SteamReview[]; negative: SteamReview[] }> {
     try {
       const [positiveReviews, negativeReviews] = await Promise.all([
-        this.getReviews(appId, 'positive', count),
-        this.getReviews(appId, 'negative', count),
+        this.getReviews(appId, 'positive', count, language),
+        this.getReviews(appId, 'negative', count, language),
       ]);
 
       return {
