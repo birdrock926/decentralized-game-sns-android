@@ -4,8 +4,12 @@ declare module "next-auth" {
   interface Session {
     user: {
       id: string;
-      role: string; // "USER" or "ADMIN"
+      role: string; // "USER", "ADMIN", or "EDITOR"
       isBanned: boolean;
+      isPremium: boolean;
+      premiumUntil: Date | null;
+      reviewColor: string | null;
+      hideAds: boolean;
     } & DefaultSession["user"];
   }
 }

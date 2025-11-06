@@ -26,6 +26,10 @@ export const authOptions: NextAuthOptions = {
             id: true,
             role: true,
             isBanned: true,
+            isPremium: true,
+            premiumUntil: true,
+            reviewColor: true,
+            hideAds: true,
           },
         });
 
@@ -33,6 +37,10 @@ export const authOptions: NextAuthOptions = {
           session.user.id = dbUser.id;
           session.user.role = dbUser.role;
           session.user.isBanned = dbUser.isBanned;
+          session.user.isPremium = dbUser.isPremium;
+          session.user.premiumUntil = dbUser.premiumUntil;
+          session.user.reviewColor = dbUser.reviewColor;
+          session.user.hideAds = dbUser.hideAds;
         }
       }
       return session;

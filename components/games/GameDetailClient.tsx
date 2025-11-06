@@ -2,10 +2,10 @@
 
 import { useState, useEffect } from 'react';
 import { useSession } from 'next-auth/react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
 import Image from 'next/image';
-import { Users, TrendingUp, Calendar, DollarSign, Star, ExternalLink, ThumbsUp, ThumbsDown } from 'lucide-react';
+import { Users, TrendingUp, Calendar, DollarSign, Star, ExternalLink, ThumbsUp, ThumbsDown, Heart } from 'lucide-react';
 import Card from '@/components/ui/Card';
 import Badge from '@/components/ui/Badge';
 import Button from '@/components/ui/Button';
@@ -15,6 +15,7 @@ import PostsList from '@/components/posts/PostsList';
 import { GameData } from '@/lib/steam-client';
 import PriceHistoryChart from '@/components/games/PriceHistoryChart';
 import SteamReviews from '@/components/games/SteamReviews';
+import { toast } from 'react-hot-toast';
 
 interface GameDetailClientProps {
   game: GameData;
@@ -24,6 +25,7 @@ type ReviewTab = 'community' | 'steam';
 
 export default function GameDetailClient({ game }: GameDetailClientProps) {
   const { data: session } = useSession();
+  const queryClient = useQueryClient();
   const [showCreatePost, setShowCreatePost] = useState(false);
   const [reviewTab, setReviewTab] = useState<ReviewTab>('community');
 
@@ -36,6 +38,42 @@ export default function GameDetailClient({ game }: GameDetailClientProps) {
       params.append('platform', game.platform);
       const response = await axios.get(`/api/posts?${params.toString()}`);
       return response.data;
+    },
+  });
+
+  // ウィッシュリスト状態を確認
+  const { data: wishlistItems } = useQuery<any[]>({
+    queryKey: ['wishlist'],
+    queryFn: async () => {
+      const response = await axios.get('/api/wishlist');
+      return response.data;
+    },
+    enabled: !!session?.user && session.user.isPremium,
+  });
+
+  const isInWishlist = wishlistItems?.some(
+    (item: any) => item.gameId === game.id && item.platform === game.platform
+  );
+
+  // ウィッシュリスト追加mutation
+  const addToWishlistMutation = useMutation({
+    mutationFn: async () => {
+      await axios.post('/api/wishlist', {
+        gameId: game.id,
+        gameName: game.name,
+        gameImage: game.image,
+        platform: game.platform,
+        addedPrice: game.price,
+        notifyOnSale: true,
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['wishlist'] });
+      toast.success('ウィッシュリストに追加しました');
+    },
+    onError: (error: any) => {
+      const message = error.response?.data?.error || 'ウィッシュリストへの追加に失敗しました';
+      toast.error(message);
     },
   });
 
@@ -92,6 +130,25 @@ export default function GameDetailClient({ game }: GameDetailClientProps) {
                         ストアページ
                       </Button>
                     </a>
+                  )}
+                  {session?.user.isPremium && !isInWishlist && (
+                    <Button
+                      variant="secondary"
+                      leftIcon={<Heart size={20} />}
+                      onClick={() => addToWishlistMutation.mutate()}
+                      disabled={addToWishlistMutation.isPending}
+                    >
+                      ウィッシュリスト
+                    </Button>
+                  )}
+                  {isInWishlist && (
+                    <Button
+                      variant="secondary"
+                      leftIcon={<Heart size={20} className="fill-current text-red-500" />}
+                      disabled
+                    >
+                      追加済み
+                    </Button>
                   )}
                   <Button
                     variant="primary"

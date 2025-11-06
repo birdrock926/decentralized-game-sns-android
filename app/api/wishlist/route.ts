@@ -25,13 +25,13 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    // TODO: Check if user is premium (implement after adding isPremium to session type)
-    // if (!session.user.isPremium) {
-    //   return NextResponse.json(
-    //     { error: 'Premium subscription required for wishlist feature' },
-    //     { status: 403 }
-    //   );
-    // }
+    // Check if user is premium
+    if (!session.user.isPremium) {
+      return NextResponse.json(
+        { error: 'Premium subscription required for wishlist feature' },
+        { status: 403 }
+      );
+    }
 
     const searchParams = request.nextUrl.searchParams;
     const platform = searchParams.get('platform');
@@ -70,13 +70,13 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    // TODO: Check if user is premium (implement after adding isPremium to session type)
-    // if (!session.user.isPremium) {
-    //   return NextResponse.json(
-    //     { error: 'Premium subscription required for wishlist feature' },
-    //     { status: 403 }
-    //   );
-    // }
+    // Check if user is premium
+    if (!session.user.isPremium) {
+      return NextResponse.json(
+        { error: 'Premium subscription required for wishlist feature' },
+        { status: 403 }
+      );
+    }
 
     const body = await request.json();
     const validatedData = addWishlistSchema.parse(body);
