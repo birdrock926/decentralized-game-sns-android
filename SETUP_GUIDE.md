@@ -2,6 +2,19 @@
 
 このガイドでは、GameStatsアプリケーションの初期セットアップから本番環境デプロイまでを包括的に説明します。
 
+## 🎯 デプロイ方法の選択
+
+**🆓 完全無料でデプロイしたい場合:**
+→ **[OCI無料枠デプロイガイド](./OCI_FREE_TIER_SETUP.md)** を参照してください（月額 $0）
+
+**💻 ローカル開発の場合:**
+→ このガイドの「クイックスタート」セクションから開始
+
+**☁️ その他のクラウドサービス:**
+→ このガイドの「本番環境へのデプロイ」セクションを参照
+
+---
+
 ## 📋 目次
 
 - [クイックスタート（ローカル開発）](#クイックスタート-ローカル開発)
@@ -169,13 +182,32 @@ sqlite3 dev.db
 
 本番環境では、スケーラブルなデータベースを使用してください。
 
-#### オプション1: Vercel Postgres（推奨）
+#### オプション1: PostgreSQL on OCI Compute（無料・推奨）
+
+**完全無料**でPostgreSQLを使用できます！
+
+詳細は **[OCI無料枠デプロイガイド](./OCI_FREE_TIER_SETUP.md)** を参照してください。
+
+**特徴:**
+- 月額 $0（OCI Always Free Tier）
+- Compute Instance上でPostgreSQLを直接実行
+- 自動セットアップスクリプト付き
+- DB知識不要
+
+**接続文字列例:**
+```env
+DATABASE_URL="postgresql://gamestats_user:YOUR_PASSWORD@localhost:5432/gamestats_db"
+```
+
+#### オプション2: Vercel Postgres
 
 1. Vercelプロジェクトに移動
 2. 「Storage」→「Create Database」→「Postgres」
 3. 接続文字列を自動的に環境変数に追加
 
-#### オプション2: Supabase（無料枠あり）
+**料金:** 無料枠あり（制限付き）
+
+#### オプション3: Supabase
 
 1. [Supabase](https://supabase.com/) でプロジェクト作成
 2. 「Settings」→「Database」で接続文字列を取得
@@ -184,11 +216,13 @@ sqlite3 dev.db
 DATABASE_URL="postgresql://user:password@host:5432/database?sslmode=require"
 ```
 
-#### オプション3: その他のプロバイダー
+**料金:** 無料枠あり（2つのプロジェクトまで）
 
-- **Neon**: https://neon.tech/
-- **Railway**: https://railway.app/
-- **PlanetScale**: https://planetscale.com/
+#### オプション4: その他のプロバイダー
+
+- **Neon**: https://neon.tech/ （無料枠あり）
+- **Railway**: https://railway.app/ （$5/月〜）
+- **PlanetScale**: https://planetscale.com/ （無料枠あり）
 
 #### Prismaスキーマの変更
 
@@ -321,134 +355,98 @@ vercel --prod
 
 ### Oracle Cloud Infrastructure (OCI)へのデプロイ
 
-#### 推奨構成
+#### 🆓 OCI無料枠デプロイ（推奨・月額 $0）
 
+**完全無料**でデプロイできます！詳細な手順は以下を参照してください：
+
+→ **[OCI無料枠デプロイガイド](./OCI_FREE_TIER_SETUP.md)**
+
+**構成:**
 ```
 ┌─────────────────────────────────────┐
-│  Compute Instance (App Server)      │
+│  Compute Instance (VM.Standard.A1)  │
 │  - Next.js Application              │
 │  - Node.js 18+                      │
-├─────────────────────────────────────┤
-│  MySQL Database Service             │
-│  - Managed Database                 │
-│  - Auto Backup                      │
+│  - PostgreSQL 14                    │
+│  - Nginx                            │
+│  --------------------------------   │
+│  Arm CPU: 4コア（無料）             │
+│  RAM: 24GB（無料）                  │
+│  Storage: 200GB（無料）             │
 └─────────────────────────────────────┘
 ```
 
-#### 1. Compute Instanceの作成
+**特徴:**
+- ✅ 月額 $0（完全無料）
+- ✅ 高性能（Arm CPU 4コア、RAM 24GB）
+- ✅ 自動セットアップスクリプト付き
+- ✅ DB知識不要
+- ✅ SSL証明書も無料（Let's Encrypt）
 
+**クイックスタート:**
 ```bash
-# OCI CLI
-oci compute instance launch \
-  --compartment-id <compartment-ocid> \
-  --availability-domain <AD-name> \
-  --shape VM.Standard.E3.Flex \
-  --shape-config '{"ocpus":1,"memoryInGBs":8}' \
-  --image-id <ubuntu-22.04-image-ocid> \
-  --subnet-id <subnet-ocid> \
-  --display-name "GameStats-App"
-```
+# 1. OCI Compute Instanceを作成（無料枠）
+# 2. SSHで接続
+ssh -i ~/.ssh/oci_key ubuntu@<public-ip>
 
-または OCIコンソールから手動作成。
-
-#### 2. MySQL Database Serviceの作成
-
-1. OCIコンソール → Databases → MySQL → DB Systems
-2. "Create DB System" をクリック
-3. 設定：
-   - **Shape**: MySQL.VM.Standard.E3.1.8GB（1 OCPU, 8GB）
-   - **Storage**: 50GB
-   - **Admin Password**: 強力なパスワード
-
-#### 3. アプリケーションのセットアップ
-
-```bash
-# SSHで接続
-ssh ubuntu@<public-ip>
-
-# Node.jsインストール
-curl -fsSL https://deb.nodesource.com/setup_18.x | sudo -E bash -
-sudo apt install -y nodejs
-
-# プロジェクトのクローン
+# 3. リポジトリをクローン
 git clone <repository-url>
 cd suisen
 
-# 依存関係インストール
+# 4. 自動セットアップスクリプトを実行
+chmod +x scripts/oci-setup.sh
+./scripts/oci-setup.sh
+
+# 5. .envファイルを設定（DBパスワードは自動生成されます）
+nano .env
+
+# 6. ビルド＆起動
 npm install
-
-# 環境変数設定
-nano .env  # 本番用環境変数を設定
-
-# ビルド
+npx prisma generate
+npx prisma migrate deploy
 npm run build
-
-# PM2でアプリケーション起動
-npm install -g pm2
 pm2 start npm --name "gamestats" -- start
 pm2 save
-pm2 startup
 ```
 
-#### 4. Nginx（リバースプロキシ）
+詳細は **[OCI_FREE_TIER_SETUP.md](./OCI_FREE_TIER_SETUP.md)** を参照してください。
 
-```bash
-sudo apt install nginx
+#### 💰 OCI有料プラン（スケールが必要な場合）
 
-# Nginx設定
-sudo nano /etc/nginx/sites-available/gamestats
-```
+大規模運用が必要な場合は有料プランを検討してください。
 
-```nginx
-server {
-    listen 80;
-    server_name yourdomain.com;
+**推奨構成:**
+- Compute: VM.Standard.E4.Flex（2 OCPU, 16GB）
+- MySQL Database Service（マネージド）
+- Block Storage: 100GB
 
-    location / {
-        proxy_pass http://localhost:3000;
-        proxy_http_version 1.1;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection 'upgrade';
-        proxy_set_header Host $host;
-        proxy_cache_bypass $http_upgrade;
-    }
-}
-```
-
-```bash
-# 設定を有効化
-sudo ln -s /etc/nginx/sites-available/gamestats /etc/nginx/sites-enabled/
-sudo nginx -t
-sudo systemctl restart nginx
-```
-
-#### 5. SSL証明書（Let's Encrypt）
-
-```bash
-sudo apt install certbot python3-certbot-nginx
-sudo certbot --nginx -d yourdomain.com
-```
-
-#### コスト見積もり（OCI）
-
-**小規模構成**:
-- Compute (1 OCPU, 8GB): ~$50/月
-- MySQL DB (1 OCPU, 8GB): ~$50/月
-- Block Storage (50GB): ~$2/月
-- **合計: 約 $102/月**
-
-**Always Free Tier**（開発・テスト用）:
-- Compute x2 (1GB RAM各): $0
-- Block Storage (200GB): $0
-- Autonomous Database x2: $0
-- **合計: $0/月**
+**コスト見積もり:**
+- Compute: ~$50/月
+- MySQL DB: ~$50/月
+- Storage: ~$5/月
+- **合計: 約 $105/月**
 
 ### その他のデプロイオプション
 
-- **AWS**: EC2 + RDS
-- **Azure**: App Service + Azure Database
-- **DigitalOcean**: Droplets + Managed Databases
-- **Heroku**: (2022年11月以降有料)
+**AWS（Amazon Web Services）:**
+- **Compute**: EC2
+- **Database**: RDS（PostgreSQL/MySQL）
+- **コスト**: 従量課金（無料枠あり）
+
+**Azure（Microsoft Azure）:**
+- **Compute**: App Service
+- **Database**: Azure Database for PostgreSQL
+- **コスト**: 従量課金（学生向け無料枠あり）
+
+**DigitalOcean:**
+- **Compute**: Droplets
+- **Database**: Managed Databases
+- **コスト**: $6/月〜
+
+**Railway:**
+- **オールインワンプラットフォーム**
+- **Database**: PostgreSQL含む
+- **コスト**: $5/月〜（無料枠あり）
 
 ---
 
@@ -615,7 +613,19 @@ docker run -d -p 6379:6379 redis
 
 ## 次のステップ
 
-### Androidアプリ化
+### 🆓 本番環境へのデプロイ（無料）
+
+まだローカル開発のみの場合、次は本番環境へのデプロイを検討しましょう。
+
+**完全無料でデプロイ:**
+→ [`OCI_FREE_TIER_SETUP.md`](./OCI_FREE_TIER_SETUP.md)
+
+**特徴:**
+- 月額 $0（完全無料）
+- 高性能（Arm CPU 4コア、RAM 24GB）
+- 自動セットアップスクリプト付き
+
+### 📱 Androidアプリ化
 
 詳細は `docs/ANDROID_APP_GUIDE.md` を参照してください。
 
@@ -625,7 +635,7 @@ docker run -d -p 6379:6379 redis
 3. ビルドと署名
 4. Google Playストアへの公開
 
-### 機能拡張
+### 🚀 機能拡張
 
 - [ ] プッシュ通知
 - [ ] ダークモード
@@ -647,6 +657,7 @@ docker run -d -p 6379:6379 redis
 
 ## 関連ドキュメント
 
+- **[OCI_FREE_TIER_SETUP.md](OCI_FREE_TIER_SETUP.md)** - OCI無料枠デプロイガイド（推奨・月額 $0）
 - [TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) - 詳細なトラブルシューティング
 - [ANDROID_APP_GUIDE.md](docs/ANDROID_APP_GUIDE.md) - Androidアプリ化ガイド
 - [DEBUG_REPORT.md](docs/DEBUG_REPORT.md) - デバッグレポート
