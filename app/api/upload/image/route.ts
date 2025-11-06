@@ -22,25 +22,65 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Parse form data
-    const formData = await request.formData();
-    const file = formData.get('file') as File | null;
+    const contentType = request.headers.get('content-type');
+    let buffer: Buffer;
+    let fileName: string;
+    let mimeType: string;
 
-    if (!file) {
-      return NextResponse.json({ error: 'No file provided' }, { status: 400 });
+    // Support both multipart/form-data and JSON with base64
+    if (contentType?.includes('application/json')) {
+      // Base64 upload (for mobile apps)
+      const body = await request.json();
+      const { base64, fileName: providedFileName, mimeType: providedMimeType } = body;
+
+      if (!base64) {
+        return NextResponse.json({ error: 'base64 field is required' }, { status: 400 });
+      }
+
+      // Decode base64
+      buffer = Buffer.from(base64, 'base64');
+      fileName = providedFileName || `image-${Date.now()}.jpg`;
+      mimeType = providedMimeType || 'image/jpeg';
+
+      // Validate file size (10MB max)
+      if (buffer.length > 10 * 1024 * 1024) {
+        return NextResponse.json(
+          { error: 'File size exceeds 10MB limit' },
+          { status: 400 }
+        );
+      }
+
+      // Validate mime type
+      const allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+      if (!allowedTypes.includes(mimeType)) {
+        return NextResponse.json(
+          { error: 'Invalid file type. Only JPEG, PNG, GIF, and WebP are allowed.' },
+          { status: 400 }
+        );
+      }
+    } else {
+      // Multipart form-data upload (for web)
+      const formData = await request.formData();
+      const file = formData.get('file') as File | null;
+
+      if (!file) {
+        return NextResponse.json({ error: 'No file provided' }, { status: 400 });
+      }
+
+      // Validate image
+      const validation = validateImage(file);
+      if (!validation.valid) {
+        return NextResponse.json({ error: validation.error }, { status: 400 });
+      }
+
+      // Convert File to Buffer
+      buffer = await fileToBuffer(file);
+      fileName = file.name;
+      mimeType = file.type;
     }
-
-    // Validate image
-    const validation = validateImage(file);
-    if (!validation.valid) {
-      return NextResponse.json({ error: validation.error }, { status: 400 });
-    }
-
-    // Convert File to Buffer
-    const buffer = await fileToBuffer(file);
 
     // Process image (resize, optimize, create thumbnail)
-    const processedImage = await processImage(buffer, file.name, {
+    const processedImage = await processImage(buffer, fileName, {
       maxWidth: 1920,
       maxHeight: 1080,
       quality: 85,

@@ -1,38 +1,24 @@
 'use client';
 
 import { SessionProvider } from 'next-auth/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from 'react-hot-toast';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { createQueryClient, setupNetworkListeners } from '@/lib/query-client-config';
+import OfflineIndicator from '@/components/ui/OfflineIndicator';
 
 export function Providers({ children }: { children: React.ReactNode }) {
-  const [queryClient] = useState(() => new QueryClient({
-    defaultOptions: {
-      queries: {
-        // クライアント側最適化: キャッシュ時間を大幅に延長
-        staleTime: 10 * 60 * 1000, // 10分（従来: 1分）
-        gcTime: 30 * 60 * 1000, // 30分（ガベージコレクション時間）
+  const [queryClient] = useState(() => createQueryClient());
 
-        // 不要な再フェッチを無効化してAPIコール削減
-        refetchOnWindowFocus: false, // ウィンドウフォーカス時の再取得を無効化
-        refetchOnReconnect: false,   // 再接続時の再取得を無効化
-        refetchOnMount: false,       // マウント時の再取得を無効化（キャッシュを優先）
-
-        // リトライ設定の最適化
-        retry: 1,        // 1回のみリトライ（デフォルト: 3回）
-        retryDelay: 1000, // 1秒後にリトライ
-      },
-      mutations: {
-        // ミューテーションのリトライ設定
-        retry: 1,
-        retryDelay: 1000,
-      },
-    },
-  }));
+  // Setup network listeners
+  useEffect(() => {
+    setupNetworkListeners(queryClient);
+  }, [queryClient]);
 
   return (
     <SessionProvider>
       <QueryClientProvider client={queryClient}>
+        <OfflineIndicator />
         {children}
         <Toaster
           position="top-right"
