@@ -38,6 +38,7 @@ interface GameData {
   publisher?: string;
   genres?: string[];
   tags?: string[];
+  storeUrl?: string;
 }
 
 export class GameAPIService {
@@ -132,12 +133,33 @@ export class GameAPIService {
   }
 
   /**
+   * Get browser language
+   */
+  private static getBrowserLanguage(): string {
+    if (typeof window !== 'undefined') {
+      const lang = navigator.language.toLowerCase();
+      // Map common language codes to Steam language codes
+      if (lang.startsWith('ja')) return 'japanese';
+      if (lang.startsWith('ko')) return 'korean';
+      if (lang.startsWith('zh-cn')) return 'schinese';
+      if (lang.startsWith('zh-tw') || lang.startsWith('zh-hk')) return 'tchinese';
+      if (lang.startsWith('fr')) return 'french';
+      if (lang.startsWith('de')) return 'german';
+      if (lang.startsWith('es')) return 'spanish';
+      if (lang.startsWith('pt')) return 'portuguese';
+      if (lang.startsWith('ru')) return 'russian';
+    }
+    return 'japanese'; // Default to Japanese for this app
+  }
+
+  /**
    * Fetch Steam game details
    */
   private static async fetchSteamGameDetails(appId: string): Promise<GameData | null> {
     try {
+      const language = this.getBrowserLanguage();
       const [detailsResponse, playerCount] = await Promise.all([
-        axios.get(`https://store.steampowered.com/api/appdetails?appids=${appId}`),
+        axios.get(`https://store.steampowered.com/api/appdetails?appids=${appId}&l=${language}`),
         this.getSteamPlayerCount(appId),
       ]);
 
@@ -161,6 +183,7 @@ export class GameAPIService {
         developer: data.developers?.[0],
         publisher: data.publishers?.[0],
         genres: data.genres?.map(g => g.description),
+        storeUrl: `https://store.steampowered.com/app/${appId}`,
       };
     } catch (error) {
       console.error("Error fetching Steam game details:", error);

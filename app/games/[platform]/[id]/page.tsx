@@ -3,7 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 import axios from 'axios';
 import Image from 'next/image';
-import { Users, TrendingUp, Calendar, DollarSign, Star } from 'lucide-react';
+import { Users, TrendingUp, Calendar, DollarSign, Star, ExternalLink } from 'lucide-react';
 import Card from '@/components/ui/Card';
 import Badge from '@/components/ui/Badge';
 import Loading from '@/components/ui/Loading';
@@ -13,6 +13,7 @@ import { useSession } from 'next-auth/react';
 import { useState } from 'react';
 import CreatePostModal from '@/components/posts/CreatePostModal';
 import PostsList from '@/components/posts/PostsList';
+import Link from 'next/link';
 
 interface GameDetails {
   id: string;
@@ -27,6 +28,7 @@ interface GameDetails {
   developer?: string;
   publisher?: string;
   genres?: string[];
+  storeUrl?: string;
 }
 
 export default function GameDetailsPage({ params }: { params: { platform: string; id: string } }) {
@@ -82,7 +84,7 @@ export default function GameDetailsPage({ params }: { params: { platform: string
             {/* Game Info */}
             <div className="lg:col-span-2 p-6">
               <div className="flex items-start justify-between mb-4">
-                <div>
+                <div className="flex-1">
                   <h1 className="text-4xl font-bold mb-2">{game.name}</h1>
                   <div className="flex gap-2 mb-4">
                     <Badge variant={game.platform === 'steam' ? 'primary' : 'secondary'}>
@@ -95,13 +97,25 @@ export default function GameDetailsPage({ params }: { params: { platform: string
                     ))}
                   </div>
                 </div>
-                <Button
-                  variant="primary"
-                  leftIcon={<Star size={20} />}
-                  onClick={() => setShowCreatePost(true)}
-                >
-                  投稿する
-                </Button>
+                <div className="flex gap-2">
+                  {game.storeUrl && (
+                    <a href={game.storeUrl} target="_blank" rel="noopener noreferrer">
+                      <Button
+                        variant="secondary"
+                        leftIcon={<ExternalLink size={20} />}
+                      >
+                        ストアページ
+                      </Button>
+                    </a>
+                  )}
+                  <Button
+                    variant="primary"
+                    leftIcon={<Star size={20} />}
+                    onClick={() => setShowCreatePost(true)}
+                  >
+                    投稿する
+                  </Button>
+                </div>
               </div>
 
               {game.description && (
