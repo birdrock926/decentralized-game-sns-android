@@ -57,6 +57,9 @@ export default function Header() {
             <Link href="/posts" className="text-gray-300 hover:text-white transition-colors">
               {t('nav.posts')}
             </Link>
+            <Link href="/articles" className="text-gray-300 hover:text-white transition-colors">
+              記事
+            </Link>
             <Link href="/trending" className="text-gray-300 hover:text-white transition-colors">
               {t('nav.trending')}
             </Link>
