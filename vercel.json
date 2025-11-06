@@ -1,0 +1,16 @@
+{
+  "crons": [
+    {
+      "path": "/api/cache/warm?type=popular&limit=50",
+      "schedule": "0 6,18 * * *"
+    },
+    {
+      "path": "/api/cache/warm?type=frequent&limit=30",
+      "schedule": "30 8,20 * * *"
+    },
+    {
+      "path": "/api/cache/warm?type=refresh&age=24",
+      "schedule": "0 12 * * *"
+    }
+  ]
+}

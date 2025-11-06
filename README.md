@@ -187,6 +187,7 @@ suisen/
 | [`docs/OPERATIONAL_GUIDE.md`](docs/OPERATIONAL_GUIDE.md) | 運営・保守ガイド |
 | [`docs/OCI_DEPLOYMENT.md`](docs/OCI_DEPLOYMENT.md) | OCI無料枠デプロイガイド |
 | [`docs/BOTTLENECK_ANALYSIS.md`](docs/BOTTLENECK_ANALYSIS.md) | パフォーマンスボトルネック詳細分析 |
+| [`docs/SCALING_STRATEGY.md`](docs/SCALING_STRATEGY.md) | スケーリング戦略・月間人数を増やす方法 ⭐NEW⭐ |
 | [`docs/AD_INTEGRATION.md`](docs/AD_INTEGRATION.md) | AdMob広告統合ガイド |
 
 ## 本番環境デプロイ
@@ -203,14 +204,18 @@ suisen/
 - 💰 **月額コスト: ¥0**
 
 **対応規模:**
-- 同時ユーザー: ~500人
-- 月間アクティブユーザー: ~2,000人
-- トラフィック: ~5 TB/月
 
-**ボトルネック:**
-- 🔴 Autonomous Database (1 OCPU) が制約
-- 🟢 Compute/帯域幅は十分すぎる
-- 詳細: [`docs/BOTTLENECK_ANALYSIS.md`](docs/BOTTLENECK_ANALYSIS.md)
+| 最適化 | 月間ユーザー | 同時ユーザー | コスト |
+|--------|------------|------------|--------|
+| 基本 | 2,000人 | 200-300人 | ¥0 |
+| **キャッシュウォーミング** ⭐ | **5,000人** | **800-1,500人** | **¥0** |
+| +Redis導入 | 10,000人 | 3,000-5,000人 | ¥0 |
+
+**ボトルネック & 解決策:**
+- 🔴 制約: Autonomous Database (1 OCPU)
+- ⭐ **解決**: プロアクティブキャッシングで5倍改善
+- 🟢 Compute/帯域幅は十分
+- 詳細: [`docs/SCALING_STRATEGY.md`](docs/SCALING_STRATEGY.md)
 
 **デプロイ手順:**
 1. OCIアカウント作成（クレジットカード登録必要、課金なし）
