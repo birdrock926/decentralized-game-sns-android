@@ -43,6 +43,31 @@ export interface ReviewData {
   positivePercentage: number;
 }
 
+export interface SteamReview {
+  recommendationid: string;
+  author: {
+    steamid: string;
+    playtime_forever: number; // minutes
+    playtime_at_review: number; // minutes
+  };
+  language: string;
+  review: string; // review text
+  voted_up: boolean; // true = positive, false = negative
+  votes_up: number; // helpful votes
+  votes_funny: number;
+  weighted_vote_score: string;
+  comment_count: number;
+  timestamp_created: number;
+  timestamp_updated: number;
+}
+
+export interface SteamReviewsResponse {
+  success: number;
+  query_summary: SteamReviewSummary;
+  reviews: SteamReview[];
+  cursor?: string;
+}
+
 export interface GameData {
   id: string;
   platform: 'steam' | 'itch';
@@ -147,6 +172,73 @@ export class SteamClient {
     } catch (error) {
       console.error('Error fetching Steam review summary:', error);
       return null;
+    }
+  }
+
+  /**
+   * 個別レビューを取得
+   * @param appId Steam App ID
+   * @param reviewType 'positive' | 'negative' | 'all'
+   * @param numPerPage 取得するレビュー数（デフォルト: 10）
+   * @param language 言語フィルター（デフォルト: 'all'）
+   */
+  static async getReviews(
+    appId: string,
+    reviewType: 'positive' | 'negative' | 'all' = 'all',
+    numPerPage: number = 10,
+    language: string = 'all'
+  ): Promise<SteamReview[]> {
+    try {
+      const params = new URLSearchParams({
+        json: '1',
+        num_per_page: numPerPage.toString(),
+        filter: 'recent',
+        language: language,
+        purchase_type: 'all',
+      });
+
+      // review_typeパラメータでpositive/negativeをフィルタ
+      if (reviewType !== 'all') {
+        params.append('review_type', reviewType);
+      }
+
+      const response = await axios.get<SteamReviewsResponse>(
+        `https://store.steampowered.com/appreviews/${appId}?${params.toString()}`
+      );
+
+      if (!response.data.success || !response.data.reviews) {
+        return [];
+      }
+
+      return response.data.reviews;
+    } catch (error) {
+      console.error('Error fetching Steam reviews:', error);
+      return [];
+    }
+  }
+
+  /**
+   * トップレビューを取得（positive/negativeそれぞれ上位を取得）
+   * @param appId Steam App ID
+   * @param count 各カテゴリーから取得する数（デフォルト: 3）
+   */
+  static async getTopReviews(
+    appId: string,
+    count: number = 3
+  ): Promise<{ positive: SteamReview[]; negative: SteamReview[] }> {
+    try {
+      const [positiveReviews, negativeReviews] = await Promise.all([
+        this.getReviews(appId, 'positive', count),
+        this.getReviews(appId, 'negative', count),
+      ]);
+
+      return {
+        positive: positiveReviews,
+        negative: negativeReviews,
+      };
+    } catch (error) {
+      console.error('Error fetching top Steam reviews:', error);
+      return { positive: [], negative: [] };
     }
   }
 

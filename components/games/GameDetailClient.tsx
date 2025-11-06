@@ -1,7 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useSession } from 'next-auth/react';
+import { useQuery } from '@tanstack/react-query';
+import axios from 'axios';
 import Image from 'next/image';
 import { Users, TrendingUp, Calendar, DollarSign, Star, ExternalLink, ThumbsUp, ThumbsDown } from 'lucide-react';
 import Card from '@/components/ui/Card';
@@ -12,14 +14,37 @@ import CreatePostModal from '@/components/posts/CreatePostModal';
 import PostsList from '@/components/posts/PostsList';
 import { GameData } from '@/lib/steam-client';
 import PriceHistoryChart from '@/components/games/PriceHistoryChart';
+import SteamReviews from '@/components/games/SteamReviews';
 
 interface GameDetailClientProps {
   game: GameData;
 }
 
+type ReviewTab = 'community' | 'steam';
+
 export default function GameDetailClient({ game }: GameDetailClientProps) {
   const { data: session } = useSession();
   const [showCreatePost, setShowCreatePost] = useState(false);
+  const [reviewTab, setReviewTab] = useState<ReviewTab>('community');
+
+  // 投稿数を取得してデフォルトタブを決定
+  const { data: posts } = useQuery<any[]>({
+    queryKey: ['posts', game.id, game.platform],
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      params.append('gameId', game.id);
+      params.append('platform', game.platform);
+      const response = await axios.get(`/api/posts?${params.toString()}`);
+      return response.data;
+    },
+  });
+
+  // 投稿がない場合はSteamレビューをデフォルトで表示
+  useEffect(() => {
+    if (posts && posts.length === 0 && game.platform === 'steam') {
+      setReviewTab('steam');
+    }
+  }, [posts, game.platform]);
 
   return (
     <div className="min-h-screen py-8 px-4">
@@ -186,10 +211,33 @@ export default function GameDetailClient({ game }: GameDetailClientProps) {
           </div>
         )}
 
-        {/* Posts Section */}
+        {/* Reviews Section with Tabs */}
         <div>
-          <h2 className="text-2xl font-bold mb-6">コミュニティの投稿</h2>
-          <PostsList gameId={game.id} platform={game.platform} />
+          <div className="flex items-center justify-between mb-6">
+            <h2 className="text-2xl font-bold">レビュー</h2>
+            <div className="flex gap-2">
+              <Button
+                variant={reviewTab === 'community' ? 'primary' : 'secondary'}
+                onClick={() => setReviewTab('community')}
+              >
+                コミュニティの投稿
+              </Button>
+              {game.platform === 'steam' && (
+                <Button
+                  variant={reviewTab === 'steam' ? 'primary' : 'secondary'}
+                  onClick={() => setReviewTab('steam')}
+                >
+                  Steamストアレビュー
+                </Button>
+              )}
+            </div>
+          </div>
+
+          {reviewTab === 'community' ? (
+            <PostsList gameId={game.id} platform={game.platform} />
+          ) : (
+            <SteamReviews gameId={game.id} platform={game.platform} />
+          )}
         </div>
 
         {/* Create Post Modal */}
