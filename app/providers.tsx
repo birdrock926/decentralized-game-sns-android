@@ -11,7 +11,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
       queries: {
         // クライアント側最適化: キャッシュ時間を大幅に延長
         staleTime: 10 * 60 * 1000, // 10分（従来: 1分）
-        cacheTime: 30 * 60 * 1000, // 30分
+        gcTime: 30 * 60 * 1000, // 30分（ガベージコレクション時間）
 
         // 不要な再フェッチを無効化してAPIコール削減
         refetchOnWindowFocus: false, // ウィンドウフォーカス時の再取得を無効化

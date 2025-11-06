@@ -125,7 +125,7 @@ export class ClientCache {
       const keysToRemove: string[] = [];
 
       for (let i = 0; i < localStorage.length; i++) {
-        const key = localStorage.getItem(i);
+        const key = localStorage.key(i);
         if (key && key.startsWith('cache:')) {
           keysToRemove.push(key);
         }

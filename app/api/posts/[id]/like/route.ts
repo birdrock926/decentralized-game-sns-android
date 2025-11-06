@@ -3,6 +3,22 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 
+// Helper to get client IP
+function getClientIp(request: NextRequest): string {
+  const forwarded = request.headers.get('x-forwarded-for');
+  const realIp = request.headers.get('x-real-ip');
+
+  if (forwarded) {
+    return forwarded.split(',')[0].trim();
+  }
+
+  if (realIp) {
+    return realIp;
+  }
+
+  return 'unknown';
+}
+
 export async function POST(
   request: NextRequest,
   { params }: { params: { id: string } }
@@ -15,6 +31,7 @@ export async function POST(
     }
 
     const postId = params.id;
+    const userId = session.user.id;
 
     // Check if post exists
     const post = await prisma.post.findUnique({
@@ -26,12 +43,10 @@ export async function POST(
     }
 
     // Check if already liked
-    const existingLike = await prisma.like.findUnique({
+    const existingLike = await prisma.like.findFirst({
       where: {
-        userId_postId: {
-          userId: session.user.id,
-          postId,
-        },
+        userId,
+        postId,
       },
     });
 
@@ -48,13 +63,13 @@ export async function POST(
       // Like
       await prisma.like.create({
         data: {
-          userId: session.user.id,
+          userId,
           postId,
         },
       });
 
-      // Create notification for post owner
-      if (post.userId !== session.user.id) {
+      // Create notification for post owner (if not anonymous and not self-like)
+      if (post.userId && post.userId !== userId) {
         await prisma.notification.create({
           data: {
             userId: post.userId,
