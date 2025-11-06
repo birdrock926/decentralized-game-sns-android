@@ -69,6 +69,12 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
+    // Get premium user boost value
+    let priorityBoost = 0;
+    if (!isAnonymous && session?.user?.isPremium) {
+      priorityBoost = 10; // Premium users get +10 priority boost
+    }
+
     // Use transaction for consistency
     const result = await prisma.$transaction(async (tx) => {
       // Create post
@@ -84,6 +90,7 @@ export async function POST(request: NextRequest) {
           rating: validatedData.rating,
           isAnonymous,
           anonymousName: isAnonymous ? (validatedData.anonymousName || 'Anonymous') : null,
+          priorityBoost,
         },
         include: {
           user: {
@@ -91,6 +98,8 @@ export async function POST(request: NextRequest) {
               id: true,
               name: true,
               image: true,
+              isPremium: true,
+              reviewColor: true,
             },
           },
           _count: {
@@ -198,6 +207,8 @@ export async function GET(request: NextRequest) {
             id: true,
             name: true,
             image: true,
+            isPremium: true,
+            reviewColor: true,
           },
         },
         postTags: {
@@ -227,9 +238,14 @@ export async function GET(request: NextRequest) {
             }
           : false,
       },
-      orderBy: {
-        createdAt: 'desc',
-      },
+      orderBy: [
+        {
+          priorityBoost: 'desc',
+        },
+        {
+          createdAt: 'desc',
+        },
+      ],
       take: limit,
     });
 

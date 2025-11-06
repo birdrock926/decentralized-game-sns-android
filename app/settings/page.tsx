@@ -3,7 +3,7 @@
 import { useSession, signOut } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { Settings as SettingsIcon, Bell, User, Lock, Trash2, LogOut, Shield, Info, Languages } from 'lucide-react';
+import { Settings as SettingsIcon, Bell, User, Lock, Trash2, LogOut, Shield, Info, Languages, Crown, Palette, EyeOff } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
 import toast from 'react-hot-toast';
@@ -21,6 +21,8 @@ export default function SettingsPage() {
   const { t, lang, setLanguage } = useTranslation();
   const [name, setName] = useState('');
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
+  const [reviewColor, setReviewColor] = useState<string>('#6366f1');
+  const [hideAds, setHideAds] = useState(false);
 
   useEffect(() => {
     if (status === 'unauthenticated') {
@@ -28,6 +30,8 @@ export default function SettingsPage() {
     }
     if (session?.user) {
       setName(session.user.name || '');
+      setReviewColor(session.user.reviewColor || '#6366f1');
+      setHideAds(session.user.hideAds || false);
     }
   }, [session, status, router]);
 
@@ -38,6 +42,21 @@ export default function SettingsPage() {
     onSuccess: () => {
       toast.success('プロフィールを更新しました');
       queryClient.invalidateQueries({ queryKey: ['user'] });
+    },
+    onError: () => {
+      toast.error('更新に失敗しました');
+    },
+  });
+
+  const updatePremiumSettingsMutation = useMutation({
+    mutationFn: async (data: { reviewColor?: string; hideAds?: boolean }) => {
+      await axios.patch('/api/user/premium-settings', data);
+    },
+    onSuccess: () => {
+      toast.success('プレミアム設定を更新しました');
+      queryClient.invalidateQueries({ queryKey: ['user'] });
+      // Trigger session reload
+      window.location.reload();
     },
     onError: () => {
       toast.error('更新に失敗しました');
@@ -63,6 +82,15 @@ export default function SettingsPage() {
       return;
     }
     updateProfileMutation.mutate({ name: name.trim() });
+  };
+
+  const handleUpdateReviewColor = () => {
+    updatePremiumSettingsMutation.mutate({ reviewColor });
+  };
+
+  const handleToggleHideAds = (value: boolean) => {
+    setHideAds(value);
+    updatePremiumSettingsMutation.mutate({ hideAds: value });
   };
 
   const handleDeleteAccount = () => {
@@ -122,6 +150,115 @@ export default function SettingsPage() {
                 {t('settings.updateProfile')}
               </Button>
             </div>
+          </Card>
+
+          {/* プレミアム設定 */}
+          <Card className="p-6 border-yellow-500/30">
+            <div className="flex items-center gap-2 mb-4">
+              <Crown className="text-yellow-500" size={24} />
+              <h2 className="text-2xl font-bold">プレミアム設定</h2>
+            </div>
+
+            {session.user.isPremium ? (
+              <div className="space-y-4">
+                {/* Premium Status */}
+                <div className="p-4 bg-yellow-500/10 border border-yellow-500/30 rounded-lg">
+                  <div className="flex items-center gap-2 mb-2">
+                    <Crown className="text-yellow-500" size={20} />
+                    <p className="font-bold text-yellow-500">プレミアム会員</p>
+                  </div>
+                  {session.user.premiumUntil && (
+                    <p className="text-sm text-gray-400">
+                      有効期限: {new Date(session.user.premiumUntil).toLocaleDateString('ja-JP')}
+                    </p>
+                  )}
+                </div>
+
+                {/* Review Color Picker */}
+                <div>
+                  <label className="flex items-center gap-2 text-sm font-medium text-gray-300 mb-2">
+                    <Palette size={16} />
+                    レビューカラー
+                  </label>
+                  <p className="text-xs text-gray-400 mb-3">
+                    あなたの投稿に表示される色をカスタマイズできます
+                  </p>
+                  <div className="flex gap-3 items-center">
+                    <input
+                      type="color"
+                      value={reviewColor}
+                      onChange={(e) => setReviewColor(e.target.value)}
+                      className="w-20 h-10 rounded cursor-pointer"
+                    />
+                    <div
+                      className="flex-1 h-10 rounded-lg border-2 border-dark-700"
+                      style={{ backgroundColor: reviewColor }}
+                    />
+                    <Button
+                      variant="primary"
+                      onClick={handleUpdateReviewColor}
+                      isLoading={updatePremiumSettingsMutation.isPending}
+                      size="sm"
+                    >
+                      保存
+                    </Button>
+                  </div>
+                </div>
+
+                {/* Hide Ads Toggle */}
+                <div className="flex items-center justify-between pt-4 border-t border-dark-700">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <EyeOff size={18} />
+                      <p className="font-medium">広告非表示</p>
+                    </div>
+                    <p className="text-sm text-gray-400">すべての広告を非表示にします</p>
+                  </div>
+                  <label className="relative inline-flex items-center cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={hideAds}
+                      onChange={(e) => handleToggleHideAds(e.target.checked)}
+                      disabled={updatePremiumSettingsMutation.isPending}
+                      className="sr-only peer"
+                    />
+                    <div className="w-11 h-6 bg-gray-700 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-yellow-800 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-yellow-600"></div>
+                  </label>
+                </div>
+
+                {/* Premium Features List */}
+                <div className="pt-4 border-t border-dark-700">
+                  <p className="text-sm font-medium mb-2">プレミアム特典</p>
+                  <ul className="space-y-1 text-sm text-gray-400">
+                    <li>✓ ウィッシュリスト機能</li>
+                    <li>✓ セール通知</li>
+                    <li>✓ レビュー優先表示</li>
+                    <li>✓ カスタムレビューカラー</li>
+                    <li>✓ 広告非表示</li>
+                  </ul>
+                </div>
+              </div>
+            ) : (
+              <div className="text-center py-8">
+                <Crown className="mx-auto text-gray-500 mb-4" size={48} />
+                <p className="text-gray-400 mb-6">
+                  プレミアムプランでさらに多くの機能をご利用いただけます
+                </p>
+                <ul className="space-y-2 text-sm text-gray-400 mb-6 text-left max-w-md mx-auto">
+                  <li>✓ ウィッシュリスト機能とセール通知</li>
+                  <li>✓ レビュー優先表示</li>
+                  <li>✓ カスタムレビューカラー</li>
+                  <li>✓ 広告非表示</li>
+                  <li>✓ 記事作成機能（EDITOR権限が必要）</li>
+                </ul>
+                <div className="p-4 bg-dark-800 rounded-lg border border-dark-700">
+                  <p className="text-gray-500 text-sm">
+                    プレミアム機能は現在開発中です。<br />
+                    今後のアップデートをお楽しみに！
+                  </p>
+                </div>
+              </div>
+            )}
           </Card>
 
           {/* 言語設定 */}

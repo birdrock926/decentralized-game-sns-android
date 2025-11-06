@@ -5,7 +5,7 @@ import { useSession } from 'next-auth/react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
 import toast from 'react-hot-toast';
-import { Heart, Flag, Share2, Star, MoreVertical, Trash2 } from 'lucide-react';
+import { Heart, Flag, Share2, Star, MoreVertical, Trash2, Crown } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import { ja } from 'date-fns/locale';
 import Card from '@/components/ui/Card';
@@ -36,6 +36,8 @@ interface PostCardProps {
       id: string;
       name?: string;
       image?: string;
+      isPremium?: boolean;
+      reviewColor?: string | null;
     } | null;
     tags?: Array<{
       id: string;
@@ -93,10 +95,16 @@ export default function PostCard({ post }: PostCardProps) {
     ? (post.anonymousName || '匿名')
     : (post.user?.name || '名無し');
   const displayImage = isAnonymous ? undefined : post.user?.image;
+  const isPremium = !isAnonymous && post.user?.isPremium;
+  const reviewColor = isPremium ? post.user?.reviewColor : null;
 
   return (
     <>
-      <Card className="p-6">
+      <div
+        className="rounded-xl"
+        style={reviewColor ? { borderLeft: `4px solid ${reviewColor}` } : undefined}
+      >
+        <Card className="p-6">
         {/* Header */}
         <div className="flex items-start justify-between mb-4">
           <div className="flex items-center gap-3">
@@ -110,6 +118,12 @@ export default function PostCard({ post }: PostCardProps) {
                 <p className="font-medium text-white">{displayName}</p>
                 {isAnonymous && (
                   <Badge variant="secondary" size="sm">匿名</Badge>
+                )}
+                {isPremium && (
+                  <Badge variant="primary" size="sm" className="flex items-center gap-1 bg-yellow-500/20 text-yellow-500 border border-yellow-500/30">
+                    <Crown size={12} />
+                    プレミアム
+                  </Badge>
                 )}
               </div>
               <p className="text-sm text-gray-400">
@@ -246,6 +260,7 @@ export default function PostCard({ post }: PostCardProps) {
           </button>
         </div>
       </Card>
+      </div>
 
       {showReportModal && (
         <ReportModal
