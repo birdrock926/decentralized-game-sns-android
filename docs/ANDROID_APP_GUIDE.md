@@ -13,7 +13,8 @@
 7. [広告の統合](#広告の統合)
 8. [ビルドと署名](#ビルドと署名)
 9. [Google Playへの公開](#google-playへの公開)
-10. [トラブルシューティング](#トラブルシューティング)
+10. [アプリの更新手順](#アプリの更新手順)
+11. [トラブルシューティング](#トラブルシューティング)
 
 ---
 
@@ -710,6 +711,508 @@ npx cap sync android
 
 # 4. リリースビルド
 cd android && ./gradlew bundleRelease
+```
+
+---
+
+## アプリの更新手順
+
+アプリを公開した後、定期的にアップデートをリリースする必要があります。ここでは、アプリ更新の完全なワークフローを説明します。
+
+### 1. バージョン番号の更新
+
+#### バージョン管理の基本
+
+Androidアプリには2つのバージョン番号があります:
+
+- **versionCode**: 整数値。Googleがアプリのバージョンを判断するために使用（必ず増加させる）
+- **versionName**: 文字列。ユーザーに表示されるバージョン番号（例: "1.2.3"）
+
+#### セマンティックバージョニング
+
+versionNameは以下の形式を推奨:
+
+```
+MAJOR.MINOR.PATCH
+
+例:
+1.0.0 - 初回リリース
+1.0.1 - バグフィックス（PATCH）
+1.1.0 - 新機能追加（MINOR）
+2.0.0 - 大規模変更（MAJOR）
+```
+
+#### build.gradleの更新
+
+`android/app/build.gradle` を編集:
+
+```gradle
+android {
+    defaultConfig {
+        applicationId "com.gamestats.app"
+        minSdkVersion 24
+        targetSdkVersion 34
+        versionCode 2         // 1から2に増加（必須）
+        versionName "1.0.1"   // "1.0.0"から"1.0.1"に更新
+    }
+}
+```
+
+**重要**:
+- `versionCode`は前回より大きい値でなければならない（通常は+1）
+- `versionName`は任意だが、ユーザーに分かりやすい値にする
+
+#### package.jsonの更新（オプション）
+
+アプリのバージョンと同期させる:
+
+```json
+{
+  "version": "1.0.1"
+}
+```
+
+### 2. 変更内容の記録
+
+#### CHANGELOGの作成
+
+`CHANGELOG.md` を作成・更新:
+
+```markdown
+# Changelog
+
+## [1.0.1] - 2024-01-15
+
+### 追加
+- 新しいゲーム検索機能
+- プロフィールページのカスタマイズオプション
+
+### 修正
+- ログイン時のクラッシュを修正
+- 画像アップロードのエラーハンドリング改善
+
+### 変更
+- UI/UXの微調整
+- パフォーマンスの最適化
+
+### 削除
+- 使用されていない旧機能を削除
+
+## [1.0.0] - 2024-01-01
+- 初回リリース
+```
+
+#### リリースノートの準備
+
+Google Play用のリリースノート（500文字以内）:
+
+```
+v1.0.1の新機能:
+
+✨ 新機能
+• 高度なゲーム検索機能を追加
+• プロフィールのカスタマイズが可能に
+
+🐛 バグ修正
+• ログイン時のクラッシュを修正
+• 画像アップロードの安定性を改善
+
+⚡ パフォーマンス
+• アプリの起動速度を30%向上
+• スムーズなスクロールを実現
+```
+
+### 3. コードの更新とテスト
+
+#### ソースコードの変更
+
+```bash
+# 1. ブランチを作成
+git checkout -b release/1.0.1
+
+# 2. 必要な変更を実施
+# - バグ修正
+# - 新機能追加
+# - パフォーマンス改善
+
+# 3. ローカルでテスト
+npm run dev
+
+# 4. Capacitorビルドでテスト
+npm run build:android
+npm run open:android
+```
+
+#### テストチェックリスト
+
+- [ ] 新機能が正常に動作する
+- [ ] バグ修正が効果を発揮している
+- [ ] 既存機能が正常に動作する（リグレッションテスト）
+- [ ] 異なる画面サイズでテスト
+- [ ] オフライン動作のテスト
+- [ ] パフォーマンステスト
+- [ ] 認証フローのテスト
+- [ ] 広告が正しく表示される
+
+### 4. リリースビルドの作成
+
+#### ステップ1: Next.jsのビルド
+
+```bash
+# 本番用環境変数を確認
+cat .env.production
+
+# ビルド
+npm run build:capacitor
+```
+
+#### ステップ2: Capacitorの同期
+
+```bash
+npx cap sync android
+```
+
+#### ステップ3: AABの生成
+
+```bash
+cd android
+./gradlew bundleRelease
+```
+
+#### ステップ4: ビルドの確認
+
+```bash
+# AABファイルの場所を確認
+ls -lh app/build/outputs/bundle/release/app-release.aab
+
+# サイズを確認（大きすぎる場合は最適化が必要）
+# 推奨: 150MB以下
+```
+
+#### ビルドサイズの最適化（必要な場合）
+
+`android/app/build.gradle` に追加:
+
+```gradle
+android {
+    buildTypes {
+        release {
+            // コード難読化
+            minifyEnabled true
+            // リソース最適化
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    // APKを分割（オプション）
+    splits {
+        abi {
+            enable true
+            reset()
+            include 'armeabi-v7a', 'arm64-v8a', 'x86', 'x86_64'
+            universalApk false
+        }
+    }
+}
+```
+
+### 5. Google Play Consoleへのアップロード
+
+#### ステップ1: Google Play Consoleにログイン
+
+[Google Play Console](https://play.google.com/console) にアクセス
+
+#### ステップ2: リリースを作成
+
+1. **アプリを選択**
+2. **「リリース」→「製品版」** (または「内部テスト」「クローズドテスト」)
+3. **「新しいリリースを作成」**
+
+#### ステップ3: AABをアップロード
+
+1. **「App Bundle」セクションでAABをアップロード**
+2. アップロード完了を待つ（数分かかる場合あり）
+
+#### ステップ4: リリースノートを入力
+
+各言語のリリースノートを入力:
+
+```
+日本語:
+v1.0.1の新機能:
+✨ 高度なゲーム検索機能
+🐛 ログイン時のクラッシュ修正
+⚡ パフォーマンス改善
+
+英語:
+What's new in v1.0.1:
+✨ Advanced game search
+🐛 Fixed login crash
+⚡ Performance improvements
+```
+
+#### ステップ5: リリースの確認と送信
+
+1. **「リリースを確認」**
+2. **警告やエラーがないか確認**
+3. **「ロールアウトを開始」**
+
+### 6. 段階的ロールアウト（推奨）
+
+#### 段階的リリースのメリット
+
+- バグの影響を最小限に抑える
+- ユーザーフィードバックを早期に収集
+- 問題があれば即座に停止可能
+
+#### ロールアウトの段階
+
+```
+1日目:  10%のユーザー
+2日目:  20%のユーザー
+3日目:  50%のユーザー
+5日目:  100%のユーザー
+```
+
+#### Google Play Consoleでの設定
+
+1. **リリース画面で「段階的ロールアウト」を選択**
+2. **初期割合を設定（例: 10%）**
+3. **問題がなければ徐々に増やす**
+
+### 7. モニタリングとフィードバック
+
+#### 重要な指標を監視
+
+Google Play Consoleで以下を確認:
+
+- **クラッシュ率**: 0.5%未満が理想
+- **ANR率** (Application Not Responding): 0.3%未満が理想
+- **ユーザー評価**: 平均4.0以上を維持
+- **インストール数とアンインストール数**
+
+#### クラッシュレポートの確認
+
+```
+Google Play Console
+→ 品質
+→ Android Vitals
+→ クラッシュとANR
+```
+
+#### ユーザーレビューへの対応
+
+- ネガティブレビューには48時間以内に返信
+- バグ報告は次回アップデートで修正予定であることを伝える
+- ポジティブレビューにも感謝の返信
+
+### 8. ホットフィックス（緊急修正）
+
+#### 緊急性の判断
+
+以下の場合は即座にホットフィックスを実施:
+
+- クラッシュ率が5%を超える
+- セキュリティの脆弱性が発見された
+- 主要機能が使えない
+- データ損失のリスクがある
+
+#### ホットフィックスの手順
+
+```bash
+# 1. 緊急修正ブランチを作成
+git checkout -b hotfix/1.0.2
+
+# 2. バグを修正
+# コードの修正...
+
+# 3. バージョンを更新（PATCHを上げる）
+# versionCode: 3
+# versionName: "1.0.2"
+
+# 4. 即座にテスト
+npm run build:android
+
+# 5. リリースビルド
+cd android && ./gradlew bundleRelease
+
+# 6. Google Playに緊急リリース
+# ロールアウト: 100%ですぐに配信
+
+# 7. マージバック
+git checkout main
+git merge hotfix/1.0.2
+```
+
+### 9. アップデート通知（オプション）
+
+#### アプリ内通知の実装
+
+`lib/app-update-checker.ts`:
+
+```typescript
+export async function checkForUpdate() {
+  try {
+    const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/version`);
+    const { latestVersion } = await response.json();
+    const currentVersion = '1.0.1'; // package.jsonから取得
+
+    if (isNewerVersion(latestVersion, currentVersion)) {
+      return {
+        updateAvailable: true,
+        latestVersion,
+        updateUrl: 'https://play.google.com/store/apps/details?id=com.gamestats.app'
+      };
+    }
+    return { updateAvailable: false };
+  } catch (error) {
+    console.error('Failed to check for updates:', error);
+    return { updateAvailable: false };
+  }
+}
+
+function isNewerVersion(latest: string, current: string): boolean {
+  const latestParts = latest.split('.').map(Number);
+  const currentParts = current.split('.').map(Number);
+
+  for (let i = 0; i < 3; i++) {
+    if (latestParts[i] > currentParts[i]) return true;
+    if (latestParts[i] < currentParts[i]) return false;
+  }
+  return false;
+}
+```
+
+### 10. リリースチェックリスト
+
+更新前に必ず確認:
+
+#### コード
+- [ ] versionCodeを増やした
+- [ ] versionNameを更新した
+- [ ] CHANGELOGを更新した
+- [ ] テストを全て実施した
+- [ ] リグレッションテストを実施した
+
+#### ビルド
+- [ ] リリースビルドが成功した
+- [ ] AABサイズが適切（150MB以下）
+- [ ] ProGuardが正しく動作している
+- [ ] 署名が正しく行われている
+
+#### Google Play
+- [ ] リリースノートを各言語で準備した
+- [ ] スクリーンショットを更新した（必要な場合）
+- [ ] ストアリスティングを確認した
+- [ ] 段階的ロールアウトを設定した
+
+#### モニタリング
+- [ ] クラッシュ監視の準備ができている
+- [ ] ユーザーフィードバックを確認できる
+- [ ] ロールバックプランがある
+
+### 11. ロールバック手順
+
+問題が発生した場合の対応:
+
+#### Google Play Consoleでのロールバック
+
+1. **「リリース」→「製品版」**
+2. **「リリースを停止」**
+3. **前のバージョンに戻す**
+
+#### 完全なロールバック
+
+```bash
+# 1. 前のリリースタグをチェックアウト
+git checkout v1.0.0
+
+# 2. ホットフィックスブランチを作成
+git checkout -b hotfix/rollback-1.0.0
+
+# 3. versionCodeだけ増やす（versionNameは戻す）
+# versionCode: 4 (前のバージョンより大きくする必要がある)
+# versionName: "1.0.0"
+
+# 4. リリース
+cd android && ./gradlew bundleRelease
+
+# 5. Google Playにアップロード
+```
+
+### 12. ベストプラクティス
+
+#### リリース頻度
+
+- **推奨**: 2-4週間ごと
+- **最小**: 重大なバグがない限り、1週間に1回以上は避ける
+- **ホットフィックス**: 24時間以内
+
+#### バージョン番号の管理
+
+```
+1.0.0 → 1.0.1  バグフィックス
+1.0.1 → 1.1.0  新機能追加
+1.1.0 → 2.0.0  大規模変更・破壊的変更
+```
+
+#### テストの自動化
+
+```bash
+# package.jsonに追加
+{
+  "scripts": {
+    "test": "jest",
+    "test:e2e": "cypress run",
+    "lint": "eslint .",
+    "pre-release": "npm run lint && npm test && npm run test:e2e"
+  }
+}
+```
+
+#### 自動化ツール
+
+- **Fastlane**: ビルドとデプロイの自動化
+- **GitHub Actions**: CI/CD パイプライン
+- **Bitrise**: モバイルCI/CD
+
+#### Fastlaneの例（上級者向け）
+
+`fastlane/Fastfile`:
+
+```ruby
+platform :android do
+  desc "Deploy to Google Play"
+  lane :deploy do
+    gradle(task: "bundleRelease")
+    upload_to_play_store(
+      track: 'production',
+      rollout: '0.1'  # 10%から開始
+    )
+  end
+end
+```
+
+### 13. 更新スケジュールの例
+
+#### 定期アップデートサイクル
+
+```
+Week 1-2: 開発とテスト
+- 新機能の実装
+- バグ修正
+- 内部テスト
+
+Week 3: ベータテスト
+- クローズドテストトラックに配信
+- テスターからフィードバック収集
+- 最終調整
+
+Week 4: リリース
+- 製品版にリリース
+- 段階的ロールアウト（10% → 50% → 100%）
+- モニタリング
 ```
 
 ---
