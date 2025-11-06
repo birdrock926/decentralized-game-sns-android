@@ -4,9 +4,10 @@ interface BadgeProps {
   children: ReactNode;
   variant?: 'primary' | 'secondary' | 'success' | 'warning' | 'danger';
   size?: 'sm' | 'md';
+  className?: string;
 }
 
-export default function Badge({ children, variant = 'primary', size = 'sm' }: BadgeProps) {
+export default function Badge({ children, variant = 'primary', size = 'sm', className = '' }: BadgeProps) {
   const variants = {
     primary: 'bg-primary-500/20 text-primary-400 border-primary-500/50',
     secondary: 'bg-accent-500/20 text-accent-400 border-accent-500/50',
@@ -21,7 +22,7 @@ export default function Badge({ children, variant = 'primary', size = 'sm' }: Ba
   };
 
   return (
-    <span className={`inline-flex items-center rounded-full border font-medium ${variants[variant]} ${sizes[size]}`}>
+    <span className={`inline-flex items-center rounded-full border font-medium ${variants[variant]} ${sizes[size]} ${className}`}>
       {children}
     </span>
   );

@@ -21,10 +21,12 @@ interface ShareModalProps {
     title: string;
     content: string;
     rating?: number;
-    user: {
+    isAnonymous?: boolean;
+    anonymousName?: string | null;
+    user?: {
       name?: string;
       image?: string;
-    };
+    } | null;
   };
   isOpen: boolean;
   onClose: () => void;
@@ -33,6 +35,12 @@ interface ShareModalProps {
 export default function ShareModal({ post, isOpen, onClose }: ShareModalProps) {
   const [isGenerating, setIsGenerating] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
+
+  const isAnonymous = post.isAnonymous || !post.user;
+  const displayName = isAnonymous
+    ? (post.anonymousName || '匿名')
+    : (post.user?.name || '名無し');
+  const displayImage = isAnonymous ? undefined : post.user?.image;
 
   const handleCopyLink = () => {
     const url = `${window.location.origin}/posts/${post.id}`;
@@ -97,12 +105,12 @@ export default function ShareModal({ post, isOpen, onClose }: ShareModalProps) {
         <div ref={cardRef} className="p-6 bg-dark-900 rounded-lg">
           <div className="flex items-center gap-3 mb-4">
             <Avatar
-              src={post.user.image}
-              alt={post.user.name || 'User'}
+              src={displayImage}
+              alt={displayName}
               size="md"
             />
             <div>
-              <p className="font-medium text-white">{post.user.name}</p>
+              <p className="font-medium text-white">{displayName}</p>
               <p className="text-sm text-gray-400">GameStats</p>
             </div>
           </div>

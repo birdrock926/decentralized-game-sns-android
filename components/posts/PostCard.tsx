@@ -21,7 +21,7 @@ import Link from 'next/link';
 interface PostCardProps {
   post: {
     id: string;
-    userId: string;
+    userId: string | null;
     gameId: string;
     gameName: string;
     gameImage?: string;
@@ -29,12 +29,19 @@ interface PostCardProps {
     title: string;
     content: string;
     rating?: number;
+    isAnonymous?: boolean;
+    anonymousName?: string | null;
     createdAt: string;
-    user: {
+    user?: {
       id: string;
       name?: string;
       image?: string;
-    };
+    } | null;
+    tags?: Array<{
+      id: string;
+      name: string;
+      slug: string;
+    }>;
     _count: {
       likes: number;
     };
@@ -81,6 +88,11 @@ export default function PostCard({ post }: PostCardProps) {
   });
 
   const isOwner = session?.user?.id === post.userId;
+  const isAnonymous = post.isAnonymous || !post.user;
+  const displayName = isAnonymous
+    ? (post.anonymousName || '匿名')
+    : (post.user?.name || '名無し');
+  const displayImage = isAnonymous ? undefined : post.user?.image;
 
   return (
     <>
@@ -89,12 +101,17 @@ export default function PostCard({ post }: PostCardProps) {
         <div className="flex items-start justify-between mb-4">
           <div className="flex items-center gap-3">
             <Avatar
-              src={post.user.image}
-              alt={post.user.name || 'User'}
+              src={displayImage}
+              alt={displayName}
               size="md"
             />
             <div>
-              <p className="font-medium text-white">{post.user.name}</p>
+              <div className="flex items-center gap-2">
+                <p className="font-medium text-white">{displayName}</p>
+                {isAnonymous && (
+                  <Badge variant="secondary" size="sm">匿名</Badge>
+                )}
+              </div>
               <p className="text-sm text-gray-400">
                 {formatDistanceToNow(new Date(post.createdAt), {
                   addSuffix: true,
@@ -189,6 +206,23 @@ export default function PostCard({ post }: PostCardProps) {
           </div>
           <p className="text-gray-300 whitespace-pre-wrap">{post.content}</p>
         </div>
+
+        {/* Tags */}
+        {post.tags && post.tags.length > 0 && (
+          <div className="flex flex-wrap gap-2 mb-4">
+            {post.tags.map((tag) => (
+              <Link key={tag.id} href={`/tags/${tag.slug}`}>
+                <Badge
+                  variant="secondary"
+                  size="sm"
+                  className="hover:bg-primary-500/20 transition-colors cursor-pointer"
+                >
+                  #{tag.name}
+                </Badge>
+              </Link>
+            ))}
+          </div>
+        )}
 
         {/* Actions */}
         <div className="flex items-center gap-4 pt-4 border-t border-dark-700">

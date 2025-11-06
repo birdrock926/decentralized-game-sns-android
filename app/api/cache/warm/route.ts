@@ -18,6 +18,8 @@ import { CacheWarmingService } from '@/lib/cache-warming';
  * POST /api/cache/warm?type=all
  */
 
+export const dynamic = 'force-dynamic';
+
 export async function POST(req: NextRequest) {
   try {
     // 認証チェック（管理者のみ、またはCronトークン）
