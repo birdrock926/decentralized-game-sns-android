@@ -144,9 +144,9 @@ export const RateLimitPresets = {
     maxRequests: 5,
   },
 
-  // Write: 20 posts per hour
+  // Write: 50 posts per hour (increased for better UX)
   write: {
     windowMs: 60 * 60 * 1000,
-    maxRequests: 20,
+    maxRequests: 50,
   },
 };
