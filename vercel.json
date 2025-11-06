@@ -11,6 +11,10 @@
     {
       "path": "/api/cache/warm?type=refresh&age=24",
       "schedule": "0 12 * * *"
+    },
+    {
+      "path": "/api/cron/check-premium",
+      "schedule": "0 0 * * *"
     }
   ]
 }
