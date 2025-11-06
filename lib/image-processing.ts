@@ -116,9 +116,12 @@ export async function processImage(
   const width = processedMetadata.width || originalWidth;
   const height = processedMetadata.height || originalHeight;
 
+  // Generate full URLs for mobile app compatibility
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+
   const result: ProcessedImage = {
     fileName,
-    url: `/uploads/articles/${fileName}`,
+    url: `${baseUrl}/uploads/articles/${fileName}`,
     mimeType,
     size: processedBuffer.length,
     width,
@@ -139,7 +142,7 @@ export async function processImage(
       .toFile(thumbnailPath);
 
     result.thumbnailFileName = thumbnailFileName;
-    result.thumbnailUrl = `/uploads/articles/${thumbnailFileName}`;
+    result.thumbnailUrl = `${baseUrl}/uploads/articles/${thumbnailFileName}`;
   }
 
   return result;

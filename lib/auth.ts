@@ -18,12 +18,16 @@ export const authOptions: NextAuthOptions = {
     }),
   ],
   callbacks: {
-    async session({ session, user }) {
-      if (session.user) {
+    async jwt({ token, user, account, trigger }) {
+      // Initial sign in
+      if (user) {
         const dbUser = await prisma.user.findUnique({
           where: { id: user.id },
           select: {
             id: true,
+            email: true,
+            name: true,
+            image: true,
             role: true,
             isBanned: true,
             isPremium: true,
@@ -34,14 +38,62 @@ export const authOptions: NextAuthOptions = {
         });
 
         if (dbUser) {
-          session.user.id = dbUser.id;
-          session.user.role = dbUser.role;
-          session.user.isBanned = dbUser.isBanned;
-          session.user.isPremium = dbUser.isPremium;
-          session.user.premiumUntil = dbUser.premiumUntil;
-          session.user.reviewColor = dbUser.reviewColor;
-          session.user.hideAds = dbUser.hideAds;
+          token.id = dbUser.id;
+          token.email = dbUser.email;
+          token.name = dbUser.name;
+          token.picture = dbUser.image;
+          token.role = dbUser.role;
+          token.isBanned = dbUser.isBanned;
+          token.isPremium = dbUser.isPremium;
+          token.premiumUntil = dbUser.premiumUntil;
+          token.reviewColor = dbUser.reviewColor;
+          token.hideAds = dbUser.hideAds;
         }
+      }
+
+      // Update session on trigger (e.g., after updating user profile)
+      if (trigger === "update") {
+        const dbUser = await prisma.user.findUnique({
+          where: { id: token.id as string },
+          select: {
+            id: true,
+            email: true,
+            name: true,
+            image: true,
+            role: true,
+            isBanned: true,
+            isPremium: true,
+            premiumUntil: true,
+            reviewColor: true,
+            hideAds: true,
+          },
+        });
+
+        if (dbUser) {
+          token.name = dbUser.name;
+          token.picture = dbUser.image;
+          token.role = dbUser.role;
+          token.isPremium = dbUser.isPremium;
+          token.premiumUntil = dbUser.premiumUntil;
+          token.reviewColor = dbUser.reviewColor;
+          token.hideAds = dbUser.hideAds;
+        }
+      }
+
+      return token;
+    },
+    async session({ session, token }) {
+      if (token && session.user) {
+        session.user.id = token.id as string;
+        session.user.email = token.email as string;
+        session.user.name = token.name as string;
+        session.user.image = token.picture as string;
+        session.user.role = token.role as string;
+        session.user.isBanned = token.isBanned as boolean;
+        session.user.isPremium = token.isPremium as boolean;
+        session.user.premiumUntil = token.premiumUntil as Date | null;
+        session.user.reviewColor = token.reviewColor as string | null;
+        session.user.hideAds = token.hideAds as boolean;
       }
       return session;
     },
@@ -64,6 +116,10 @@ export const authOptions: NextAuthOptions = {
     error: "/auth/error",
   },
   session: {
-    strategy: "database",
+    strategy: "jwt",
+    maxAge: 30 * 24 * 60 * 60, // 30 days
+  },
+  jwt: {
+    maxAge: 30 * 24 * 60 * 60, // 30 days
   },
 };
