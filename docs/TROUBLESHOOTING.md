@@ -239,6 +239,106 @@ await prisma.user.create({
 
 ## ビルドエラー
 
+### エラー: `Invalid hook call` / `Cannot read properties of null (reading 'useContext')`
+
+**症状:**
+```
+TypeError: Cannot read properties of undefined (reading 'call')
+Warning: Invalid hook call. Hooks can only be called inside of the body of a function component.
+TypeError: Cannot read properties of null (reading 'useContext')
+```
+
+**原因:**
+- node_modulesが破損している
+- Reactの複数のコピーが存在している
+- ビルドキャッシュの問題
+- 依存関係の不整合
+
+**解決方法:**
+
+#### Windows:
+
+```bash
+# クリーンインストールスクリプトを実行
+scripts\clean-install.bat
+```
+
+または手動で:
+
+```bash
+# 1. node_modulesを削除
+rmdir /s /q node_modules
+
+# 2. .nextフォルダを削除
+rmdir /s /q .next
+
+# 3. package-lock.jsonを削除
+del package-lock.json
+
+# 4. npmキャッシュをクリア
+npm cache clean --force
+
+# 5. 依存関係を再インストール
+npm install
+
+# 6. Prisma Clientを再生成
+npx prisma generate
+
+# 7. 開発サーバーを起動
+npm run dev
+```
+
+#### Linux/Mac:
+
+```bash
+# クリーンインストールスクリプトを実行
+chmod +x scripts/clean-install.sh
+./scripts/clean-install.sh
+```
+
+または手動で:
+
+```bash
+# 1. node_modulesを削除
+rm -rf node_modules
+
+# 2. .nextフォルダを削除
+rm -rf .next
+
+# 3. package-lock.jsonを削除
+rm -f package-lock.json
+
+# 4. npmキャッシュをクリア
+npm cache clean --force
+
+# 5. 依存関係を再インストール
+npm install
+
+# 6. Prisma Clientを再生成
+npx prisma generate
+
+# 7. 開発サーバーを起動
+npm run dev
+```
+
+**追加の対処法（上記で解決しない場合）:**
+
+1. **ブラウザのキャッシュもクリア:**
+   - `Ctrl+Shift+Delete` でブラウザキャッシュを削除
+   - または、シークレットモードで開き直す
+
+2. **Node.jsのバージョンを確認:**
+   ```bash
+   node --version  # v18.0.0以上が必要
+   ```
+
+3. **グローバルキャッシュもクリア:**
+   ```bash
+   npm cache verify
+   ```
+
+---
+
 ### エラー: `Module not found`
 
 **症状:**
@@ -559,13 +659,22 @@ Google で `"エラーメッセージ" next.js` を検索
 # セッションをクリア
 npm run clear-sessions
 
+# クリーンインストール（Windowsの場合）
+scripts\clean-install.bat
+
+# クリーンインストール（Linux/Macの場合）
+chmod +x scripts/clean-install.sh && ./scripts/clean-install.sh
+
 # データベースをリセット（開発環境のみ）
 npx prisma migrate reset
 
 # Prisma Clientを再生成
 npx prisma generate
 
-# 依存関係を再インストール
+# 依存関係を再インストール（Windows）
+rmdir /s /q node_modules && del package-lock.json && npm install
+
+# 依存関係を再インストール（Linux/Mac）
 rm -rf node_modules package-lock.json && npm install
 
 # ビルドエラーをチェック
