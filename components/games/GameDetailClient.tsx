@@ -11,6 +11,7 @@ import { formatNumber } from '@/lib/utils';
 import CreatePostModal from '@/components/posts/CreatePostModal';
 import PostsList from '@/components/posts/PostsList';
 import { GameData } from '@/lib/steam-client';
+import PriceHistoryChart from '@/components/games/PriceHistoryChart';
 
 interface GameDetailClientProps {
   game: GameData;
@@ -173,6 +174,17 @@ export default function GameDetailClient({ game }: GameDetailClientProps) {
             </div>
           </div>
         </Card>
+
+        {/* Price History Chart */}
+        {game.price && (
+          <div className="mb-8">
+            <PriceHistoryChart
+              gameId={game.id}
+              platform={game.platform}
+              currentPrice={game.price}
+            />
+          </div>
+        )}
 
         {/* Posts Section */}
         <div>
