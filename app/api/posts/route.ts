@@ -37,16 +37,17 @@ function getClientIp(request: NextRequest): string {
   return 'unknown';
 }
 
-// Create or get tag by name
-async function getOrCreateTag(name: string) {
+// Create or get tag by name (with transaction support)
+async function getOrCreateTag(name: string, tx?: any) {
+  const prismaClient = tx || prisma;
   const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
-  let tag = await prisma.tag.findUnique({
+  let tag = await prismaClient.tag.findUnique({
     where: { slug },
   });
 
   if (!tag) {
-    tag = await prisma.tag.create({
+    tag = await prismaClient.tag.create({
       data: {
         name,
         slug,
@@ -77,7 +78,7 @@ async function handleCreatePost(request: NextRequest) {
       priorityBoost = 10; // Premium users get +10 priority boost
     }
 
-    // Use transaction for consistency
+    // Use transaction for consistency with increased timeout (15 seconds)
     const result = await prisma.$transaction(async (tx) => {
       // Create post
       const post = await tx.post.create({
@@ -115,7 +116,8 @@ async function handleCreatePost(request: NextRequest) {
       // Handle tags
       if (validatedData.tags && validatedData.tags.length > 0) {
         for (const tagName of validatedData.tags) {
-          const tag = await getOrCreateTag(tagName);
+          // Use transaction context for tag operations
+          const tag = await getOrCreateTag(tagName, tx);
 
           // Create PostTag relation
           await tx.postTag.create({
@@ -159,6 +161,8 @@ async function handleCreatePost(request: NextRequest) {
       }
 
       return post;
+    }, {
+      timeout: 15000, // 15 seconds timeout
     });
 
     return NextResponse.json(result);
