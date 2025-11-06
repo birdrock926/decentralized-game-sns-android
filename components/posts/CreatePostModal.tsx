@@ -16,7 +16,7 @@ import { Star } from 'lucide-react';
 
 const postSchema = z.object({
   title: z.string().min(1, 'タイトルは必須です').max(100, 'タイトルは100文字以内で入力してください'),
-  content: z.string().min(10, '内容は10文字以上で入力してください').max(2000, '内容は2000文字以内で入力してください'),
+  content: z.string().min(1, '内容は必須です').max(2000, '内容は2000文字以内で入力してください'),
   rating: z.number().min(1).max(5),
   anonymousName: z.string().max(50).optional(),
 });

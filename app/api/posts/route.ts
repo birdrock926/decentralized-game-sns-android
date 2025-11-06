@@ -14,7 +14,7 @@ const createPostSchema = z.object({
   gameImage: z.string().optional(),
   platform: z.enum(['steam', 'itch']),
   title: z.string().min(1).max(100),
-  content: z.string().min(10).max(2000),
+  content: z.string().min(1).max(2000), // 最小文字数制限を10文字から1文字に変更
   rating: z.number().min(1).max(5).optional(),
   tags: z.array(z.string()).max(10).optional(), // Tag names
   isAnonymous: z.boolean().optional(),
