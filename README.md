@@ -187,7 +187,8 @@ suisen/
 | [`docs/OPERATIONAL_GUIDE.md`](docs/OPERATIONAL_GUIDE.md) | 運営・保守ガイド |
 | [`docs/OCI_DEPLOYMENT.md`](docs/OCI_DEPLOYMENT.md) | OCI無料枠デプロイガイド |
 | [`docs/BOTTLENECK_ANALYSIS.md`](docs/BOTTLENECK_ANALYSIS.md) | パフォーマンスボトルネック詳細分析 |
-| [`docs/SCALING_STRATEGY.md`](docs/SCALING_STRATEGY.md) | スケーリング戦略・月間人数を増やす方法 ⭐NEW⭐ |
+| [`docs/SCALING_STRATEGY.md`](docs/SCALING_STRATEGY.md) | サーバー側スケーリング戦略 |
+| [`docs/CLIENT_SIDE_OPTIMIZATION.md`](docs/CLIENT_SIDE_OPTIMIZATION.md) | クライアント側最適化でさらに3倍拡大 ⭐NEW⭐ |
 | [`docs/AD_INTEGRATION.md`](docs/AD_INTEGRATION.md) | AdMob広告統合ガイド |
 
 ## 本番環境デプロイ
@@ -208,14 +209,16 @@ suisen/
 | 最適化 | 月間ユーザー | 同時ユーザー | コスト |
 |--------|------------|------------|--------|
 | 基本 | 2,000人 | 200-300人 | ¥0 |
-| **キャッシュウォーミング** ⭐ | **5,000人** | **800-1,500人** | **¥0** |
-| +Redis導入 | 10,000人 | 3,000-5,000人 | ¥0 |
+| +サーバーキャッシュ | 5,000人 | 800-1,500人 | ¥0 |
+| **+クライアント最適化** ⭐NEW⭐ | **15,000人** | **3,000-5,000人** | **¥0** |
+| +Redis | **25,000人** | **8,000-10,000人** | **¥0** |
 
 **ボトルネック & 解決策:**
 - 🔴 制約: Autonomous Database (1 OCPU)
-- ⭐ **解決**: プロアクティブキャッシングで5倍改善
+- ⭐ **解決1**: サーバーキャッシング（5倍）
+- ⭐ **解決2**: クライアント最適化（さらに3倍）⭐NEW⭐
 - 🟢 Compute/帯域幅は十分
-- 詳細: [`docs/SCALING_STRATEGY.md`](docs/SCALING_STRATEGY.md)
+- 詳細: [`docs/CLIENT_SIDE_OPTIMIZATION.md`](docs/CLIENT_SIDE_OPTIMIZATION.md)
 
 **デプロイ手順:**
 1. OCIアカウント作成（クレジットカード登録必要、課金なし）

@@ -9,8 +9,23 @@ export function Providers({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(() => new QueryClient({
     defaultOptions: {
       queries: {
-        staleTime: 60 * 1000, // 1 minute
-        refetchOnWindowFocus: false,
+        // クライアント側最適化: キャッシュ時間を大幅に延長
+        staleTime: 10 * 60 * 1000, // 10分（従来: 1分）
+        cacheTime: 30 * 60 * 1000, // 30分
+
+        // 不要な再フェッチを無効化してAPIコール削減
+        refetchOnWindowFocus: false, // ウィンドウフォーカス時の再取得を無効化
+        refetchOnReconnect: false,   // 再接続時の再取得を無効化
+        refetchOnMount: false,       // マウント時の再取得を無効化（キャッシュを優先）
+
+        // リトライ設定の最適化
+        retry: 1,        // 1回のみリトライ（デフォルト: 3回）
+        retryDelay: 1000, // 1秒後にリトライ
+      },
+      mutations: {
+        // ミューテーションのリトライ設定
+        retry: 1,
+        retryDelay: 1000,
       },
     },
   }));
