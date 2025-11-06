@@ -178,6 +178,17 @@ suisen/
 - **GameCache**: ゲーム情報キャッシュ
 - **Follow**: フォロー関係
 
+## 📚 ドキュメント
+
+| ドキュメント | 説明 |
+|------------|------|
+| [`agents.md`](agents.md) | プロジェクト全体の技術詳細・アーキテクチャ |
+| [`docs/SETUP.md`](docs/SETUP.md) | 初心者向け完全セットアップガイド |
+| [`docs/OPERATIONAL_GUIDE.md`](docs/OPERATIONAL_GUIDE.md) | 運営・保守ガイド |
+| [`docs/OCI_DEPLOYMENT.md`](docs/OCI_DEPLOYMENT.md) | OCI無料枠デプロイガイド |
+| [`docs/BOTTLENECK_ANALYSIS.md`](docs/BOTTLENECK_ANALYSIS.md) | パフォーマンスボトルネック詳細分析 |
+| [`docs/AD_INTEGRATION.md`](docs/AD_INTEGRATION.md) | AdMob広告統合ガイド |
+
 ## 本番環境デプロイ
 
 ### Oracle Cloud Infrastructure (OCI) 無料枠 ⭐推奨⭐
@@ -195,6 +206,11 @@ suisen/
 - 同時ユーザー: ~500人
 - 月間アクティブユーザー: ~2,000人
 - トラフィック: ~5 TB/月
+
+**ボトルネック:**
+- 🔴 Autonomous Database (1 OCPU) が制約
+- 🟢 Compute/帯域幅は十分すぎる
+- 詳細: [`docs/BOTTLENECK_ANALYSIS.md`](docs/BOTTLENECK_ANALYSIS.md)
 
 **デプロイ手順:**
 1. OCIアカウント作成（クレジットカード登録必要、課金なし）

@@ -430,7 +430,13 @@ model Follow {
 - 月間アクティブユーザー: ~2,000人
 - トラフィック: ~5 TB/月
 
-**詳細:** `docs/OCI_DEPLOYMENT.md` を参照
+**ボトルネック:**
+- 🔴 最大の制約: Autonomous Database (1 OCPU)
+- 🟢 Compute/帯域幅/ストレージ: 十分すぎる
+
+**詳細:**
+- デプロイ: `docs/OCI_DEPLOYMENT.md`
+- ボトルネック分析: `docs/BOTTLENECK_ANALYSIS.md`
 
 ```bash
 # OCIへのデプロイ手順
