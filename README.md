@@ -180,18 +180,59 @@ suisen/
 
 ## 本番環境デプロイ
 
-### Vercel (推奨)
+### Oracle Cloud Infrastructure (OCI) 無料枠 ⭐推奨⭐
+
+**完全無料で運営可能！**
+
+**提供リソース (Always Free):**
+- ✅ Ampere A1 Compute: 4 OCPUs, 24 GB RAM
+- ✅ Autonomous Database: 1 OCPU, 20 GB
+- ✅ Block Storage: 200 GB
+- ✅ 帯域幅: 10 TB/月
+- 💰 **月額コスト: ¥0**
+
+**対応規模:**
+- 同時ユーザー: ~500人
+- 月間アクティブユーザー: ~2,000人
+- トラフィック: ~5 TB/月
+
+**デプロイ手順:**
+1. OCIアカウント作成（クレジットカード登録必要、課金なし）
+2. Ampere A1 Compute VM作成
+3. Autonomous Database作成
+4. Node.js、Nginx、PM2のインストール
+5. アプリケーションデプロイ
+6. SSL証明書設定
+
+**詳細ガイド**: [`docs/OCI_DEPLOYMENT.md`](docs/OCI_DEPLOYMENT.md) を参照
+
+### Vercel (簡単デプロイ)
+
+**特徴:**
+- 自動デプロイ（Gitプッシュ時）
+- 無料プラン: 100 GB帯域幅/月
+- SSL自動設定、CDN標準装備
+
+**手順:**
 1. GitHubリポジトリをVercelに接続
 2. 環境変数を設定
-3. PostgreSQLデータベースを設定（Vercel Postgres推奨）
-4. `DATABASE_URL`を更新
-5. デプロイ
+3. PostgreSQLデータベースを設定（Supabase、PlanetScale等）
+4. デプロイ
 
-### Oracle Cloud対応
-このアプリはOracle Cloudでの運用も想定して設計されています：
-- Oracle Cloud ComputeでNode.jsアプリをホスト
-- Oracle Autonomous Databaseを使用（DATABASE_URLをPostgreSQL形式に変更）
-- Oracle Cloud Infrastructure Object Storageで画像を管理
+### デプロイ比較
+
+| 項目 | OCI無料枠 | Vercel無料 |
+|------|----------|-----------|
+| 月額コスト | ¥0 | ¥0 |
+| CPU | 4コア | 制限あり |
+| メモリ | 24 GB | 1 GB |
+| DB | 含む (20GB) | 別途必要 |
+| 帯域幅 | 10 TB | 100 GB |
+| 管理 | 手動 | 自動 |
+
+**推奨:**
+- **無料で本格運営**: OCI無料枠
+- **簡単デプロイ優先**: Vercel
 
 ## Android移植について
 
