@@ -6,6 +6,8 @@ generator client {
 }
 
 datasource db {
+  // ローカル開発: "sqlite"
+  // OCI本番環境: "postgresql" に変更してください
   provider = "sqlite"
   url      = env("DATABASE_URL")
 }

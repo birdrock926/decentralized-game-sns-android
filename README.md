@@ -4,7 +4,10 @@ Steam、Itch.ioのゲーム同接数をリアルタイムで検索し、ゲー�
 
 ## 🚀 クイックスタート
 
-**📖 完全セットアップガイド:** [`SETUP_GUIDE.md`](./SETUP_GUIDE.md)
+**🆓 OCI無料枠デプロイガイド（推奨）:** [`OCI_FREE_TIER_SETUP.md`](./OCI_FREE_TIER_SETUP.md)
+→ **完全無料**でアプリをデプロイ！月額 $0 で運用可能
+
+**📖 ローカル開発・その他デプロイ:** [`SETUP_GUIDE.md`](./SETUP_GUIDE.md)
 
 **❗ トラブルシューティング:** [`docs/TROUBLESHOOTING.md`](./docs/TROUBLESHOOTING.md)
 
