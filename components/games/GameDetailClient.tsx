@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useSession } from 'next-auth/react';
 import Image from 'next/image';
-import { Users, TrendingUp, Calendar, DollarSign, Star, ExternalLink } from 'lucide-react';
+import { Users, TrendingUp, Calendar, DollarSign, Star, ExternalLink, ThumbsUp, ThumbsDown } from 'lucide-react';
 import Card from '@/components/ui/Card';
 import Badge from '@/components/ui/Badge';
 import Button from '@/components/ui/Button';
@@ -79,6 +79,37 @@ export default function GameDetailClient({ game }: GameDetailClientProps) {
 
               {game.description && (
                 <p className="text-gray-300 mb-6">{game.description}</p>
+              )}
+
+              {/* Reviews */}
+              {game.reviews && (
+                <div className="mb-6 p-4 bg-dark-900/50 rounded-lg border border-dark-700">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <div className="flex items-center gap-2 mb-1">
+                        <h3 className="text-lg font-bold">ユーザーレビュー</h3>
+                        <Badge variant="primary">{game.reviews.scoreDescription}</Badge>
+                      </div>
+                      <div className="flex items-center gap-4 text-sm text-gray-400">
+                        <div className="flex items-center gap-1">
+                          <ThumbsUp size={16} className="text-green-500" />
+                          <span>{formatNumber(game.reviews.totalPositive)}</span>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <ThumbsDown size={16} className="text-red-500" />
+                          <span>{formatNumber(game.reviews.totalNegative)}</span>
+                        </div>
+                        <span>総レビュー数: {formatNumber(game.reviews.totalReviews)}</span>
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <div className="text-3xl font-bold text-primary-400">
+                        {game.reviews.positivePercentage}%
+                      </div>
+                      <div className="text-xs text-gray-500">肯定的</div>
+                    </div>
+                  </div>
+                </div>
               )}
 
               {/* Stats Grid */}

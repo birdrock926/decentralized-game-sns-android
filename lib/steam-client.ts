@@ -26,6 +26,23 @@ interface SteamPlayerCount {
   player_count: number;
 }
 
+interface SteamReviewSummary {
+  review_score: number; // 1-10
+  review_score_desc: string; // "Overwhelmingly Positive", "Very Positive", etc.
+  total_positive: number;
+  total_negative: number;
+  total_reviews: number;
+}
+
+export interface ReviewData {
+  score: number; // 1-10
+  scoreDescription: string;
+  totalPositive: number;
+  totalNegative: number;
+  totalReviews: number;
+  positivePercentage: number;
+}
+
 export interface GameData {
   id: string;
   platform: 'steam' | 'itch';
@@ -40,6 +57,7 @@ export interface GameData {
   publisher?: string;
   genres?: string[];
   storeUrl?: string;
+  reviews?: ReviewData;
 }
 
 export class SteamClient {
@@ -100,6 +118,39 @@ export class SteamClient {
   }
 
   /**
+   * レビュー情報を取得
+   */
+  static async getReviewSummary(appId: string): Promise<ReviewData | null> {
+    try {
+      const response = await axios.get<{
+        success: number;
+        query_summary: SteamReviewSummary;
+      }>(`https://store.steampowered.com/appreviews/${appId}?json=1&num_per_page=0`);
+
+      if (!response.data.success || !response.data.query_summary) {
+        return null;
+      }
+
+      const summary = response.data.query_summary;
+      const totalReviews = summary.total_reviews;
+      const totalPositive = summary.total_positive;
+
+      return {
+        score: summary.review_score,
+        scoreDescription: summary.review_score_desc,
+        totalPositive: summary.total_positive,
+        totalNegative: summary.total_negative,
+        totalReviews: totalReviews,
+        positivePercentage:
+          totalReviews > 0 ? Math.round((totalPositive / totalReviews) * 100) : 0,
+      };
+    } catch (error) {
+      console.error('Error fetching Steam review summary:', error);
+      return null;
+    }
+  }
+
+  /**
    * ゲーム詳細情報を取得
    */
   static async getGameDetails(
@@ -112,11 +163,12 @@ export class SteamClient {
         ? this.parseAcceptLanguage(acceptLanguage)
         : this.getBrowserLanguage();
 
-      const [detailsResponse, playerCount] = await Promise.all([
+      const [detailsResponse, playerCount, reviews] = await Promise.all([
         axios.get(
           `https://store.steampowered.com/api/appdetails?appids=${appId}&l=${language}`
         ),
         this.getPlayerCount(appId),
+        this.getReviewSummary(appId),
       ]);
 
       const gameData = detailsResponse.data[appId];
@@ -140,6 +192,7 @@ export class SteamClient {
         publisher: data.publishers?.[0],
         genres: data.genres?.map((g) => g.description),
         storeUrl: `https://store.steampowered.com/app/${appId}`,
+        reviews: reviews || undefined,
       };
     } catch (error) {
       console.error('Error fetching Steam game details:', error);

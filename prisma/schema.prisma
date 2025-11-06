@@ -235,3 +235,21 @@ model PostTag {
   @@index([postId])
   @@index([tagId])
 }
+
+model PriceHistory {
+  id              String   @id @default(cuid())
+  gameId          String   // Steam AppID or Itch.io game ID
+  platform        String   // "steam" or "itch"
+  price           String?  // Formatted price (e.g., "¥2,050")
+  priceInCents    Int?     // Price in cents for comparison
+  currency        String?  // Currency code (e.g., "JPY", "USD")
+  isFree          Boolean  @default(false)
+  discount        Int?     // Discount percentage if on sale
+  originalPrice   String?  // Original price before discount
+  recordedAt      DateTime @default(now())
+
+  @@index([gameId])
+  @@index([platform])
+  @@index([recordedAt])
+  @@index([gameId, recordedAt]) // For querying price history of a specific game
+}
