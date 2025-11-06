@@ -4,11 +4,11 @@ Steam、Itch.ioのゲーム同接数をリアルタイムで検索し、ゲー�
 
 ## 🚀 クイックスタート
 
-**5分で始める:** [`QUICKSTART.md`](./QUICKSTART.md)
+**📖 完全セットアップガイド:** [`SETUP_GUIDE.md`](./SETUP_GUIDE.md)
 
-**エラーが出た場合:** [`ERROR_FIX.md`](./ERROR_FIX.md)
+**❗ トラブルシューティング:** [`docs/TROUBLESHOOTING.md`](./docs/TROUBLESHOOTING.md)
 
-**詳細セットアップ:** [`docs/SETUP.md`](./docs/SETUP.md)
+**📱 Androidアプリ化:** [`docs/ANDROID_APP_GUIDE.md`](./docs/ANDROID_APP_GUIDE.md)
 
 ---
 
