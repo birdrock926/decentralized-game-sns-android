@@ -32,19 +32,32 @@ export default function ContactPage() {
   });
 
   const onSubmit = async (data: ContactFormData) => {
-    // 実際の実装では、バックエンドAPIに送信します
-    console.log('Contact form data:', data);
+    try {
+      const response = await fetch('/api/contact', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(data),
+      });
 
-    // シミュレーション
-    await new Promise(resolve => setTimeout(resolve, 1000));
+      const result = await response.json();
 
-    setIsSubmitted(true);
-    toast.success('お問い合わせを送信しました');
-    reset();
+      if (!response.ok) {
+        throw new Error(result.error || 'お問い合わせの送信に失敗しました');
+      }
 
-    setTimeout(() => {
-      setIsSubmitted(false);
-    }, 5000);
+      setIsSubmitted(true);
+      toast.success('お問い合わせを送信しました');
+      reset();
+
+      setTimeout(() => {
+        setIsSubmitted(false);
+      }, 5000);
+    } catch (error) {
+      console.error('Contact form error:', error);
+      toast.error(error instanceof Error ? error.message : 'お問い合わせの送信に失敗しました');
+    }
   };
 
   return (
