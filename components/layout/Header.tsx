@@ -8,11 +8,30 @@ import Avatar from '@/components/ui/Avatar';
 import Button from '@/components/ui/Button';
 import { motion, AnimatePresence } from 'framer-motion';
 import NotificationPanel from './NotificationPanel';
+import { useQuery } from '@tanstack/react-query';
+import axios from 'axios';
+
+interface Notification {
+  id: string;
+  isRead: boolean;
+}
 
 export default function Header() {
   const { data: session } = useSession();
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
+
+  // Fetch notifications to check for unread ones
+  const { data: notifications } = useQuery<Notification[]>({
+    queryKey: ['notifications'],
+    queryFn: async () => {
+      const response = await axios.get('/api/notifications');
+      return response.data;
+    },
+    enabled: !!session,
+  });
+
+  const hasUnreadNotifications = notifications?.some(n => !n.isRead) || false;
 
   return (
     <header className="sticky top-0 z-30 glass border-b border-dark-700">
@@ -52,7 +71,9 @@ export default function Header() {
                     className="relative p-2 text-gray-400 hover:text-white transition-colors"
                   >
                     <Bell size={24} />
-                    <span className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full"></span>
+                    {hasUnreadNotifications && (
+                      <span className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full"></span>
+                    )}
                   </button>
 
                   <AnimatePresence>
@@ -89,7 +110,7 @@ export default function Header() {
                         </div>
                         <div className="py-2">
                           <Link
-                            href="/profile"
+                            href={`/users/${session.user.id}`}
                             className="flex items-center gap-2 px-4 py-2 text-gray-300 hover:bg-dark-700 transition-colors"
                           >
                             <User size={18} />

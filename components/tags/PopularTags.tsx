@@ -12,11 +12,15 @@ interface Tag {
   count: number;
 }
 
-export default function PopularTags() {
+interface PopularTagsProps {
+  limit?: number;
+}
+
+export default function PopularTags({ limit = 20 }: PopularTagsProps) {
   const { data: tags, isLoading } = useQuery<Tag[]>({
-    queryKey: ['tags', 'popular'],
+    queryKey: ['tags', 'popular', limit],
     queryFn: async () => {
-      const response = await axios.get('/api/tags?sortBy=popular&limit=20');
+      const response = await axios.get(`/api/tags?sortBy=popular&limit=${limit}`);
       return response.data;
     },
     staleTime: 5 * 60 * 1000, // 5 minutes

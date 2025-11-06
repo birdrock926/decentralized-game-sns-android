@@ -95,15 +95,13 @@ export default function GameDetailsPage({ params }: { params: { platform: string
                     ))}
                   </div>
                 </div>
-                {session && (
-                  <Button
-                    variant="primary"
-                    leftIcon={<Star size={20} />}
-                    onClick={() => setShowCreatePost(true)}
-                  >
-                    投稿する
-                  </Button>
-                )}
+                <Button
+                  variant="primary"
+                  leftIcon={<Star size={20} />}
+                  onClick={() => setShowCreatePost(true)}
+                >
+                  投稿する
+                </Button>
               </div>
 
               {game.description && (

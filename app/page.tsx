@@ -1,9 +1,30 @@
+'use client';
+
 import Link from 'next/link';
 import { Search, TrendingUp, Users, Star } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
+import { useSession } from 'next-auth/react';
+import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 
 export default function Home() {
+  const { data: session, status } = useSession();
+  const router = useRouter();
+
+  // Redirect authenticated users to feed
+  useEffect(() => {
+    if (status === 'authenticated') {
+      router.push('/feed');
+    }
+  }, [status, router]);
+
+  // Show loading state while checking authentication
+  if (status === 'loading') {
+    return null;
+  }
+
+  // Show landing page for unauthenticated users
   return (
     <div className="min-h-screen">
       {/* Hero Section */}
