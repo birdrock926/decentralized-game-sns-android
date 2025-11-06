@@ -3,7 +3,6 @@
 import { useState } from 'react';
 import { Search, TrendingUp, Users } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
-import axios from 'axios';
 import Input from '@/components/ui/Input';
 import Card from '@/components/ui/Card';
 import Loading from '@/components/ui/Loading';
@@ -11,6 +10,7 @@ import Badge from '@/components/ui/Badge';
 import Image from 'next/image';
 import Link from 'next/link';
 import { formatNumber } from '@/lib/utils';
+import { SteamClient } from '@/lib/steam-client';
 
 interface Game {
   id: string;
@@ -34,21 +34,31 @@ export default function GamesPage() {
     return () => clearTimeout(timer);
   };
 
+  // クライアント側から直接Steam APIを呼び出し
   const { data: games, isLoading } = useQuery<Game[]>({
     queryKey: ['games', debouncedQuery],
     queryFn: async () => {
       if (!debouncedQuery) return [];
-      const response = await axios.get(`/api/games/search?q=${encodeURIComponent(debouncedQuery)}`);
-      return response.data;
+      return await SteamClient.searchGames(debouncedQuery, 12);
     },
     enabled: debouncedQuery.length > 0,
   });
 
+  // トレンドゲームは別途フェッチ（Server ComponentのTrendingPageと同じデータ）
+  const POPULAR_GAME_IDS = [
+    '730', '570', '440', '1172470', '1245620',
+    '271590', '1938090', '252490', '578080',
+  ];
+
   const { data: trending } = useQuery<Game[]>({
-    queryKey: ['trending-games'],
+    queryKey: ['trending-games-preview'],
     queryFn: async () => {
-      const response = await axios.get('/api/games/trending');
-      return response.data;
+      const games = await SteamClient.batchGetGames(POPULAR_GAME_IDS);
+      return games.sort((a, b) => {
+        const aPlayers = a.currentPlayers || 0;
+        const bPlayers = b.currentPlayers || 0;
+        return bPlayers - aPlayers;
+      }).slice(0, 6);
     },
   });
 
