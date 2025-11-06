@@ -10,6 +10,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import NotificationPanel from './NotificationPanel';
 import { useQuery } from '@tanstack/react-query';
 import axios from 'axios';
+import { useTranslation } from '@/lib/i18n';
 
 interface Notification {
   id: string;
@@ -18,6 +19,7 @@ interface Notification {
 
 export default function Header() {
   const { data: session } = useSession();
+  const { t } = useTranslation();
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
 
@@ -50,13 +52,13 @@ export default function Header() {
           {/* Navigation */}
           <nav className="hidden md:flex items-center gap-6">
             <Link href="/games" className="text-gray-300 hover:text-white transition-colors">
-              ゲーム検索
+              {t('nav.games')}
             </Link>
             <Link href="/posts" className="text-gray-300 hover:text-white transition-colors">
-              投稿
+              {t('nav.posts')}
             </Link>
             <Link href="/trending" className="text-gray-300 hover:text-white transition-colors">
-              トレンド
+              {t('nav.trending')}
             </Link>
           </nav>
 
@@ -114,14 +116,14 @@ export default function Header() {
                             className="flex items-center gap-2 px-4 py-2 text-gray-300 hover:bg-dark-700 transition-colors"
                           >
                             <User size={18} />
-                            <span>プロフィール</span>
+                            <span>{t('nav.profile')}</span>
                           </Link>
                           <Link
                             href="/settings"
                             className="flex items-center gap-2 px-4 py-2 text-gray-300 hover:bg-dark-700 transition-colors"
                           >
                             <Settings size={18} />
-                            <span>設定</span>
+                            <span>{t('nav.settings')}</span>
                           </Link>
                           {session.user.role === 'ADMIN' && (
                             <Link
@@ -129,7 +131,7 @@ export default function Header() {
                               className="flex items-center gap-2 px-4 py-2 text-primary-400 hover:bg-dark-700 transition-colors"
                             >
                               <Shield size={18} />
-                              <span>管理画面</span>
+                              <span>{t('nav.admin')}</span>
                             </Link>
                           )}
                           <button
@@ -137,7 +139,7 @@ export default function Header() {
                             className="flex items-center gap-2 w-full px-4 py-2 text-red-400 hover:bg-dark-700 transition-colors"
                           >
                             <LogOut size={18} />
-                            <span>ログアウト</span>
+                            <span>{t('nav.logout')}</span>
                           </button>
                         </div>
                       </motion.div>
@@ -148,7 +150,7 @@ export default function Header() {
             ) : (
               <Link href="/auth/signin">
                 <Button variant="primary" size="sm">
-                  ログイン
+                  {t('nav.login')}
                 </Button>
               </Link>
             )}

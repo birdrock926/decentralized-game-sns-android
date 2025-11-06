@@ -1,6 +1,10 @@
+'use client';
+
 import Link from 'next/link';
+import { useTranslation } from '@/lib/i18n';
 
 export default function Footer() {
+  const { t } = useTranslation();
   return (
     <footer className="border-t border-dark-700 bg-dark-900/50 backdrop-blur-sm mt-auto">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -15,21 +19,21 @@ export default function Footer() {
 
           {/* Links */}
           <div>
-            <h3 className="text-sm font-semibold text-gray-300 mb-4">サービス</h3>
+            <h3 className="text-sm font-semibold text-gray-300 mb-4">{t('nav.games')}</h3>
             <ul className="space-y-2">
               <li>
                 <Link href="/games" className="text-sm text-gray-400 hover:text-white transition-colors">
-                  ゲーム検索
+                  {t('nav.games')}
                 </Link>
               </li>
               <li>
                 <Link href="/posts" className="text-sm text-gray-400 hover:text-white transition-colors">
-                  投稿一覧
+                  {t('nav.posts')}
                 </Link>
               </li>
               <li>
                 <Link href="/trending" className="text-sm text-gray-400 hover:text-white transition-colors">
-                  トレンド
+                  {t('nav.trending')}
                 </Link>
               </li>
             </ul>
@@ -37,16 +41,16 @@ export default function Footer() {
 
           {/* Legal */}
           <div>
-            <h3 className="text-sm font-semibold text-gray-300 mb-4">法的情報</h3>
+            <h3 className="text-sm font-semibold text-gray-300 mb-4">{t('footer.terms')}</h3>
             <ul className="space-y-2">
               <li>
                 <Link href="/terms" className="text-sm text-gray-400 hover:text-white transition-colors">
-                  利用規約
+                  {t('footer.terms')}
                 </Link>
               </li>
               <li>
                 <Link href="/privacy" className="text-sm text-gray-400 hover:text-white transition-colors">
-                  プライバシーポリシー
+                  {t('footer.privacy')}
                 </Link>
               </li>
             </ul>
@@ -54,16 +58,16 @@ export default function Footer() {
 
           {/* Support */}
           <div>
-            <h3 className="text-sm font-semibold text-gray-300 mb-4">サポート</h3>
+            <h3 className="text-sm font-semibold text-gray-300 mb-4">{t('settings.support')}</h3>
             <ul className="space-y-2">
               <li>
                 <Link href="/about" className="text-sm text-gray-400 hover:text-white transition-colors">
-                  このサイトについて
+                  {t('footer.about')}
                 </Link>
               </li>
               <li>
                 <Link href="/contact" className="text-sm text-gray-400 hover:text-white transition-colors">
-                  お問い合わせ
+                  {t('footer.contact')}
                 </Link>
               </li>
             </ul>

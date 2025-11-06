@@ -3,7 +3,7 @@
 import { useSession, signOut } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { Settings as SettingsIcon, Bell, User, Lock, Trash2, LogOut, Shield, Info } from 'lucide-react';
+import { Settings as SettingsIcon, Bell, User, Lock, Trash2, LogOut, Shield, Info, Languages } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
 import toast from 'react-hot-toast';
@@ -12,11 +12,13 @@ import Loading from '@/components/ui/Loading';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import Link from 'next/link';
+import { useTranslation, languageNames, Language } from '@/lib/i18n';
 
 export default function SettingsPage() {
   const { data: session, status } = useSession();
   const router = useRouter();
   const queryClient = useQueryClient();
+  const { t, lang, setLanguage } = useTranslation();
   const [name, setName] = useState('');
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
 
@@ -85,7 +87,7 @@ export default function SettingsPage() {
         <div className="flex items-center gap-3 mb-8">
           <SettingsIcon className="text-primary-500" size={32} />
           <h1 className="text-4xl font-bold">
-            <span className="gradient-text">設定</span>
+            <span className="gradient-text">{t('settings.title')}</span>
           </h1>
         </div>
 
@@ -94,20 +96,20 @@ export default function SettingsPage() {
           <Card className="p-6">
             <div className="flex items-center gap-2 mb-4">
               <User className="text-primary-500" size={24} />
-              <h2 className="text-2xl font-bold">プロフィール</h2>
+              <h2 className="text-2xl font-bold">{t('settings.profile')}</h2>
             </div>
 
             <div className="space-y-4">
               <Input
-                label="表示名"
+                label={t('settings.displayName')}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="あなたの表示名"
+                placeholder={t('settings.displayName')}
               />
 
               <div>
                 <label className="block text-sm font-medium text-gray-300 mb-2">
-                  メールアドレス
+                  {t('settings.email')}
                 </label>
                 <p className="text-gray-400">{session.user.email}</p>
               </div>
@@ -117,8 +119,35 @@ export default function SettingsPage() {
                 onClick={handleUpdateProfile}
                 isLoading={updateProfileMutation.isPending}
               >
-                プロフィールを更新
+                {t('settings.updateProfile')}
               </Button>
+            </div>
+          </Card>
+
+          {/* 言語設定 */}
+          <Card className="p-6">
+            <div className="flex items-center gap-2 mb-4">
+              <Languages className="text-primary-500" size={24} />
+              <h2 className="text-2xl font-bold">{t('settings.language')}</h2>
+            </div>
+
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-300 mb-2">
+                  {t('settings.languageDesc')}
+                </label>
+                <select
+                  value={lang}
+                  onChange={(e) => setLanguage(e.target.value as Language)}
+                  className="w-full px-4 py-2.5 bg-dark-800/50 border border-dark-700 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-200"
+                >
+                  {Object.entries(languageNames).map(([code, name]) => (
+                    <option key={code} value={code}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
           </Card>
 
@@ -126,14 +155,14 @@ export default function SettingsPage() {
           <Card className="p-6">
             <div className="flex items-center gap-2 mb-4">
               <Bell className="text-accent-500" size={24} />
-              <h2 className="text-2xl font-bold">通知設定</h2>
+              <h2 className="text-2xl font-bold">{t('settings.notifications')}</h2>
             </div>
 
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="font-medium">いいね通知</p>
-                  <p className="text-sm text-gray-400">投稿にいいねがついた時に通知</p>
+                  <p className="font-medium">{t('settings.likeNotifications')}</p>
+                  <p className="text-sm text-gray-400">{t('settings.likeNotificationsDesc')}</p>
                 </div>
                 <label className="relative inline-flex items-center cursor-pointer">
                   <input
@@ -148,8 +177,8 @@ export default function SettingsPage() {
 
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="font-medium">運営からの通知</p>
-                  <p className="text-sm text-gray-400">重要なお知らせを受け取る</p>
+                  <p className="font-medium">{t('settings.systemNotifications')}</p>
+                  <p className="text-sm text-gray-400">{t('settings.systemNotificationsDesc')}</p>
                 </div>
                 <label className="relative inline-flex items-center cursor-pointer">
                   <input
@@ -168,21 +197,21 @@ export default function SettingsPage() {
           <Card className="p-6">
             <div className="flex items-center gap-2 mb-4">
               <Lock className="text-yellow-500" size={24} />
-              <h2 className="text-2xl font-bold">プライバシーとセキュリティ</h2>
+              <h2 className="text-2xl font-bold">{t('settings.privacy')}</h2>
             </div>
 
             <div className="space-y-3">
               <Link href="/privacy">
                 <div className="p-3 rounded-lg hover:bg-dark-700/50 transition-colors cursor-pointer">
-                  <p className="font-medium">プライバシーポリシー</p>
-                  <p className="text-sm text-gray-400">データの取り扱いについて</p>
+                  <p className="font-medium">{t('settings.privacyPolicy')}</p>
+                  <p className="text-sm text-gray-400">{t('settings.privacyPolicyDesc')}</p>
                 </div>
               </Link>
 
               <Link href="/terms">
                 <div className="p-3 rounded-lg hover:bg-dark-700/50 transition-colors cursor-pointer">
-                  <p className="font-medium">利用規約</p>
-                  <p className="text-sm text-gray-400">サービス利用のルール</p>
+                  <p className="font-medium">{t('settings.termsOfService')}</p>
+                  <p className="text-sm text-gray-400">{t('settings.termsOfServiceDesc')}</p>
                 </div>
               </Link>
             </div>
@@ -192,21 +221,21 @@ export default function SettingsPage() {
           <Card className="p-6">
             <div className="flex items-center gap-2 mb-4">
               <Info className="text-blue-500" size={24} />
-              <h2 className="text-2xl font-bold">サポート</h2>
+              <h2 className="text-2xl font-bold">{t('settings.support')}</h2>
             </div>
 
             <div className="space-y-3">
               <Link href="/about">
                 <div className="p-3 rounded-lg hover:bg-dark-700/50 transition-colors cursor-pointer">
-                  <p className="font-medium">アプリについて</p>
-                  <p className="text-sm text-gray-400">バージョン情報と詳細</p>
+                  <p className="font-medium">{t('settings.about')}</p>
+                  <p className="text-sm text-gray-400">{t('settings.aboutDesc')}</p>
                 </div>
               </Link>
 
               <Link href="/contact">
                 <div className="p-3 rounded-lg hover:bg-dark-700/50 transition-colors cursor-pointer">
-                  <p className="font-medium">お問い合わせ</p>
-                  <p className="text-sm text-gray-400">質問やフィードバックを送信</p>
+                  <p className="font-medium">{t('settings.contact')}</p>
+                  <p className="text-sm text-gray-400">{t('settings.contactDesc')}</p>
                 </div>
               </Link>
             </div>
@@ -216,7 +245,7 @@ export default function SettingsPage() {
           <Card className="p-6 border-red-500/50">
             <div className="flex items-center gap-2 mb-4">
               <Trash2 className="text-red-500" size={24} />
-              <h2 className="text-2xl font-bold text-red-500">危険な操作</h2>
+              <h2 className="text-2xl font-bold text-red-500">{t('settings.dangerZone')}</h2>
             </div>
 
             <div className="space-y-4">
@@ -227,13 +256,13 @@ export default function SettingsPage() {
                   onClick={() => signOut({ callbackUrl: '/' })}
                   className="w-full"
                 >
-                  ログアウト
+                  {t('settings.logout')}
                 </Button>
               </div>
 
               <div>
                 <p className="text-sm text-gray-400 mb-2">
-                  アカウントを削除すると、すべてのデータが完全に削除されます。この操作は取り消せません。
+                  {t('settings.deleteAccountDesc')}
                 </p>
                 <Button
                   variant="danger"
@@ -242,7 +271,7 @@ export default function SettingsPage() {
                   isLoading={deleteAccountMutation.isPending}
                   className="w-full"
                 >
-                  アカウントを削除
+                  {t('settings.deleteAccount')}
                 </Button>
               </div>
             </div>

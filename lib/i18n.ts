@@ -1,4 +1,6 @@
 // Simple i18n implementation based on browser language
+import React from 'react';
+
 export type Language = 'ja' | 'en' | 'ko' | 'zh-CN' | 'zh-TW' | 'fr' | 'de' | 'es' | 'pt' | 'ru';
 
 export const translations = {
@@ -12,6 +14,34 @@ export const translations = {
     'nav.admin': '管理画面',
     'nav.logout': 'ログアウト',
     'nav.login': 'ログイン',
+
+    // Settings
+    'settings.title': '設定',
+    'settings.profile': 'プロフィール',
+    'settings.displayName': '表示名',
+    'settings.email': 'メールアドレス',
+    'settings.updateProfile': 'プロフィールを更新',
+    'settings.language': '言語',
+    'settings.languageDesc': '表示言語を選択',
+    'settings.notifications': '通知設定',
+    'settings.likeNotifications': 'いいね通知',
+    'settings.likeNotificationsDesc': '投稿にいいねがついた時に通知',
+    'settings.systemNotifications': '運営からの通知',
+    'settings.systemNotificationsDesc': '重要なお知らせを受け取る',
+    'settings.privacy': 'プライバシーとセキュリティ',
+    'settings.privacyPolicy': 'プライバシーポリシー',
+    'settings.privacyPolicyDesc': 'データの取り扱いについて',
+    'settings.termsOfService': '利用規約',
+    'settings.termsOfServiceDesc': 'サービス利用のルール',
+    'settings.support': 'サポート',
+    'settings.about': 'アプリについて',
+    'settings.aboutDesc': 'バージョン情報と詳細',
+    'settings.contact': 'お問い合わせ',
+    'settings.contactDesc': '質問やフィードバックを送信',
+    'settings.dangerZone': '危険な操作',
+    'settings.logout': 'ログアウト',
+    'settings.deleteAccount': 'アカウントを削除',
+    'settings.deleteAccountDesc': 'アカウントを削除すると、すべてのデータが完全に削除されます。この操作は取り消せません。',
 
     // Home
     'home.title': 'GameStats',
@@ -504,12 +534,54 @@ export const translations = {
   },
 };
 
+// Language names for display
+export const languageNames: Record<Language, string> = {
+  'ja': '日本語',
+  'en': 'English',
+  'ko': '한국어',
+  'zh-CN': '简体中文',
+  'zh-TW': '繁體中文',
+  'fr': 'Français',
+  'de': 'Deutsch',
+  'es': 'Español',
+  'pt': 'Português',
+  'ru': 'Русский',
+};
+
+// Get saved language from localStorage
+export function getSavedLanguage(): Language | null {
+  if (typeof window === 'undefined') {
+    return null;
+  }
+
+  const saved = localStorage.getItem('language');
+  if (saved && Object.keys(translations).includes(saved)) {
+    return saved as Language;
+  }
+
+  return null;
+}
+
+// Save language to localStorage
+export function saveLanguage(lang: Language): void {
+  if (typeof window !== 'undefined') {
+    localStorage.setItem('language', lang);
+  }
+}
+
 // Get browser language
 export function getBrowserLanguage(): Language {
   if (typeof window === 'undefined') {
     return 'ja'; // Default for SSR
   }
 
+  // Check saved language first
+  const saved = getSavedLanguage();
+  if (saved) {
+    return saved;
+  }
+
+  // Fallback to browser language
   const lang = navigator.language.toLowerCase();
 
   if (lang.startsWith('ja')) return 'ja';
@@ -541,10 +613,42 @@ export function t(key: string, lang?: Language): string {
 
 // Hook for using translations in components
 export function useTranslation() {
-  const lang = getBrowserLanguage();
+  const [lang, setLangState] = React.useState<Language>(getBrowserLanguage());
+
+  // Listen to storage changes for language updates
+  React.useEffect(() => {
+    const handleStorageChange = () => {
+      const newLang = getBrowserLanguage();
+      setLangState(newLang);
+    };
+
+    window.addEventListener('storage', handleStorageChange);
+    window.addEventListener('languagechange', handleStorageChange);
+
+    // Also listen to custom event for same-tab updates
+    const handleLanguageUpdate = ((e: CustomEvent<Language>) => {
+      setLangState(e.detail);
+    }) as EventListener;
+
+    window.addEventListener('languageupdate', handleLanguageUpdate);
+
+    return () => {
+      window.removeEventListener('storage', handleStorageChange);
+      window.removeEventListener('languagechange', handleStorageChange);
+      window.removeEventListener('languageupdate', handleLanguageUpdate);
+    };
+  }, []);
+
+  const setLanguage = (newLang: Language) => {
+    saveLanguage(newLang);
+    setLangState(newLang);
+    // Dispatch custom event for same-tab updates
+    window.dispatchEvent(new CustomEvent('languageupdate', { detail: newLang }));
+  };
 
   return {
     t: (key: string) => t(key, lang),
     lang,
+    setLanguage,
   };
 }
