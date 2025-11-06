@@ -2,10 +2,12 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { processImage, fileToBuffer, validateImage } from '@/lib/image-processing';
+import { withRateLimit } from '@/lib/with-rate-limit';
+import { RateLimitPresets } from '@/lib/rate-limit';
 
 export const dynamic = 'force-dynamic';
 
-export async function POST(request: NextRequest) {
+async function handleImageUpload(request: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
 
@@ -101,3 +103,6 @@ export async function POST(request: NextRequest) {
     );
   }
 }
+
+// Apply rate limiting: 5 uploads per hour
+export const POST = withRateLimit(handleImageUpload, RateLimitPresets.upload);

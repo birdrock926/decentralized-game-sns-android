@@ -3,6 +3,8 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { z } from 'zod';
+import { withRateLimit } from '@/lib/with-rate-limit';
+import { RateLimitPresets } from '@/lib/rate-limit';
 
 export const dynamic = 'force-dynamic';
 
@@ -56,7 +58,7 @@ async function getOrCreateTag(name: string) {
   return tag;
 }
 
-export async function POST(request: NextRequest) {
+async function handleCreatePost(request: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
     const body = await request.json();
@@ -264,3 +266,6 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Failed to fetch posts' }, { status: 500 });
   }
 }
+
+// Apply rate limiting to POST: 20 posts per hour
+export const POST = withRateLimit(handleCreatePost, RateLimitPresets.write);
