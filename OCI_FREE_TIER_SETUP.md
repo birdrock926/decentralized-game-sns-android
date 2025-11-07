@@ -150,6 +150,84 @@ sudo ufw enable
 
 ✅ Compute Instance作成完了！
 
+### ⚠️ エラー: "Out of capacity for shape VM.Standard.A1.Flex"
+
+**このエラーが出た場合:**
+
+VM.Standard.A1.Flex（Armインスタンス）は**完全無料**で使えるため、非常に人気が高く容量不足になることがよくあります。
+
+#### 解決策1: 別のAvailability Domainで試す（最も簡単）
+
+1. OCIコンソールで「Create Instance」画面に戻る
+2. **Placement** セクションで **Availability Domain** を変更
+   - AD-1 → **AD-2** または **AD-3** に変更
+3. もう一度「Create」をクリック
+
+**これで成功する可能性が高いです！**
+
+#### 解決策2: 時間を置いて再試行
+
+- 深夜や早朝など、利用者が少ない時間帯に試す
+- 平日の昼間より、週末の方が空いている可能性が高い
+
+#### 解決策3: 自動リトライスクリプト（確実に取得）
+
+容量が空くまで自動的にリトライするスクリプトを用意しています。
+
+**OCI CLIのインストール:**
+```bash
+# macOS
+brew install oci-cli
+
+# Linux
+bash -c "$(curl -L https://raw.githubusercontent.com/oracle/oci-cli/master/scripts/install/install.sh)"
+
+# Windows
+# https://docs.oracle.com/en-us/iaas/Content/API/SDKDocs/cliinstall.htm
+```
+
+**OCI CLIの設定:**
+```bash
+oci setup config
+```
+
+質問に答えます:
+- User OCID: OCIコンソールの右上のユーザーアイコン→「User Settings」で確認
+- Tenancy OCID: OCIコンソールの右上のプロフィール→「Tenancy」で確認
+- Region: ap-tokyo-1（東京）等
+- API Key: Yesと答えると自動生成されます
+
+**自動リトライスクリプトの実行:**
+
+1. `scripts/oci-arm-retry.sh`を開いて、以下を編集:
+   - `COMPARTMENT_ID`: コンパートメントOCID
+   - `SUBNET_ID`: サブネットOCID
+   - `IMAGE_ID`: Ubuntu 22.04のImage OCID
+   - `SSH_PUBLIC_KEY`: SSH公開鍵
+
+2. スクリプトを実行:
+   ```bash
+   chmod +x scripts/oci-arm-retry.sh
+   ./scripts/oci-arm-retry.sh
+   ```
+
+3. 成功するまで自動的にリトライします（バックグラウンドで実行可能）
+
+**スクリプトの動作:**
+- すべてのAvailability Domainで順番に試行
+- 30秒ごとにリトライ
+- 成功したら自動的に停止
+- Public IPを表示
+
+#### 解決策4: 別のリージョンで試す
+
+東京リージョンが混雑している場合、他のリージョンで試す:
+- **大阪**: ap-osaka-1
+- **シンガポール**: ap-singapore-1
+- **韓国**: ap-seoul-1
+
+**注意**: リージョンを変更する場合、すべてのリソース（VCN、サブネット等）を新しいリージョンで作成する必要があります。
+
 ---
 
 ## 3. 自動セットアップスクリプトの実行
@@ -442,6 +520,25 @@ crontab -e
 ---
 
 ## トラブルシューティング
+
+### Compute Instanceが作成できない（容量不足エラー）
+
+**エラー**: "Out of capacity for shape VM.Standard.A1.Flex in availability domain AD-1"
+
+**解決策**:
+1. **別のAvailability Domainで試す**（最も簡単）
+   - AD-1 → AD-2 または AD-3 に変更
+
+2. **時間を置いて再試行**
+   - 深夜や早朝、週末に試す
+
+3. **自動リトライスクリプト**
+   - `scripts/oci-arm-retry.sh`を使用（上記参照）
+
+4. **別のリージョンで試す**
+   - 東京 → 大阪、シンガポール等
+
+詳細は「2. Compute Instanceの作成」セクションの「⚠️ エラー: "Out of capacity..."」を参照してください。
 
 ### アプリケーションが起動しない
 
