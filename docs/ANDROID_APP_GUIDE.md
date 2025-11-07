@@ -2,32 +2,37 @@
 
 このガイドでは、GameStatsWebアプリをAndroidアプリに変換する手順を**すべて**説明します。
 
-## 🎯 2つのアプローチ
+## 🎯 2つのモード
 
-GameStatsアプリには認証、DB操作など、サーバー側の機能があります。Android化には2つのアプローチがあります：
+GameStatsアプリのAndroid化には2つのモードがあります：
 
-### アプローチ1: Webビューモード（推奨・簡単）
+### モード1: ローカルモード（現在の設定・推奨）⭐
 
-- **概要**: OCI無料枠にデプロイしたWebサイトをAndroidアプリのWebビューで表示
+- **概要**: 静的ファイル（HTML/CSS/JS）をアプリに同梱し、APIのみサーバーと通信
+- **通信量**: 少ない（投稿CRUD、Steam APIなどのみ）
 - **メリット**:
-  - 簡単（サーバー側コード変更不要）
-  - Webとアプリで同じコードベース
-  - 更新が簡単（Webを更新すればアプリも自動更新）
-- **デメリット**:
-  - インターネット接続が必須
-  - オフライン機能なし
-
-### アプローチ2: ネイティブモード（高度）
-
-- **概要**: 静的ファイルをアプリに埋め込み、APIはサーバーと通信
-- **メリット**:
+  - **通信量が少ない**（普通のネイティブアプリと同じレベル）
+  - 高速なUI（ページ遷移は即座）
   - 一部オフライン対応可能
-  - 高速なUI
 - **デメリット**:
-  - 複雑（静的エクスポート + API分離が必要）
-  - アプリ更新にストア審査が必要
+  - UI更新にはアプリ更新が必要（Google Play審査あり）
+- **設定**: `webDir: 'out'`、`server.url` なし
 
-**このガイドでは、アプローチ1（Webビューモード）を推奨します。**
+### モード2: リモートモード（非推奨）
+
+- **概要**: 毎回Oracleサーバーからページを配信（Webビューで表示）
+- **通信量**: 多い（ページ表示のたびに全ページデータを取得）
+- **メリット**:
+  - Web更新すればアプリも自動更新（ストア審査不要）
+- **デメリット**:
+  - **通信量が非常に多い**
+  - 速度がネットワーク次第（遅い）
+  - 完全にインターネット接続が必須
+- **設定**: `server.url: 'https://your-server.com'` を有効化
+
+---
+
+**このガイドでは、モード1（ローカルモード）を使用します。** 現在の設定は既にローカルモードになっています。
 
 ---
 
@@ -124,13 +129,21 @@ chmod +x scripts/android-setup.sh
 
 ---
 
-## ステップ3: Webサーバー設定
+## ステップ3: 静的ファイルのビルドと同期（ローカルモード）
 
-### 3-1. capacitor.config.ts を編集
+### 3-1. Next.jsアプリをビルド
 
-`capacitor.config.ts`を開いて、`server.url`を設定します。
+静的ファイル（HTML/CSS/JS）を生成します：
 
-#### 本番モード（推奨）
+```bash
+npm run build
+```
+
+これで`out/`ディレクトリに静的ファイルが生成されます。
+
+### 3-2. capacitor.config.ts の確認
+
+`capacitor.config.ts`が以下のようになっていることを確認：
 
 ```typescript
 import { CapacitorConfig } from '@capacitor/cli';
@@ -138,11 +151,11 @@ import { CapacitorConfig } from '@capacitor/cli';
 const config: CapacitorConfig = {
   appId: 'com.gamestats.app',
   appName: 'GameStats',
-  webDir: 'out',
+  webDir: 'out',  // ← 静的ファイルのディレクトリ
   bundledWebRuntime: false,
   server: {
     androidScheme: 'https',
-    url: 'https://yourdomain.com', // ← OCI無料枠でデプロイしたURL
+    // url は設定しない（ローカルモード）
   },
   plugins: {
     SplashScreen: {
@@ -161,27 +174,32 @@ const config: CapacitorConfig = {
 export default config;
 ```
 
-#### 開発モード（オプション）
+**重要**: `server.url` を設定しないことで、静的ファイルがアプリに同梱されます（ローカルモード）。
 
-ローカルNext.jsサーバーで開発したい場合：
+### 3-3. Androidプロジェクトに同期
 
-```typescript
-server: {
-  androidScheme: 'https',
-  url: 'http://192.168.1.100:3000', // ← ローカルIPアドレス（localhostは使えません）
-  cleartext: true,
-},
-```
-
-**重要**:
-- `localhost`は使えません。ローカルIPアドレスを使用してください（`ipconfig` / `ifconfig`で確認）
-- ローカルサーバーは`npm run dev`で起動しておく必要があります
-
-### 3-2. Androidプロジェクトに同期
+静的ファイルをAndroidプロジェクトに同期します：
 
 ```bash
 npm run android:sync
 ```
+
+これで`out/`の静的ファイルが`android/app/src/main/assets/public/`にコピーされます。
+
+---
+
+### 📝 補足: リモートモードに切り替える場合
+
+通信量は増えますが、Web更新で自動更新したい場合は以下のように設定：
+
+```typescript
+server: {
+  androidScheme: 'https',
+  url: 'https://yourdomain.com', // ← OCI無料枠でデプロイしたURL
+},
+```
+
+**注意**: リモートモードは通信量が多いため非推奨です。
 
 ---
 
