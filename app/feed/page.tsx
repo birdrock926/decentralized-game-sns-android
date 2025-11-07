@@ -8,8 +8,8 @@ import PopularTags from '@/components/tags/PopularTags';
 import Card from '@/components/ui/Card';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
-import axios from 'axios';
 import Image from 'next/image';
+import { SteamClient } from '@/lib/steam-client';
 
 interface TrendingGame {
   id: string;
@@ -19,6 +19,16 @@ interface TrendingGame {
   currentPlayers?: number;
 }
 
+// 人気ゲームのID（Steamのトップゲーム）
+const POPULAR_GAME_IDS = [
+  '730',     // CS:GO
+  '570',     // Dota 2
+  '440',     // TF2
+  '1172470', // Apex Legends
+  '1245620', // Elden Ring
+  '271590',  // GTA V
+];
+
 export default function FeedPage() {
   const { data: session, status } = useSession();
 
@@ -27,11 +37,18 @@ export default function FeedPage() {
     redirect('/');
   }
 
+  // クライアント側から直接Steam APIを呼び出し
   const { data: trendingGames } = useQuery<TrendingGame[]>({
     queryKey: ['trending-games-mini'],
     queryFn: async () => {
-      const response = await axios.get('/api/games/trending');
-      return response.data.slice(0, 3); // Top 3 only
+      const games = await SteamClient.batchGetGames(POPULAR_GAME_IDS);
+      return games
+        .sort((a, b) => {
+          const aPlayers = a.currentPlayers || 0;
+          const bPlayers = b.currentPlayers || 0;
+          return bPlayers - aPlayers;
+        })
+        .slice(0, 3); // Top 3 only
     },
   });
 
