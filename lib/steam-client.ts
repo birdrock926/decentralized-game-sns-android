@@ -1,9 +1,13 @@
 /**
- * クライアント側 Steam APIクライアント
- * バックエンドAPIプロキシ経由でSteam APIを呼び出す（CORS対策）
+ * Steam APIクライアント
+ *
+ * プラットフォームに応じて呼び出し先を自動切り替え:
+ * - Android/iOS (Capacitor): 直接Steam APIを呼び出し（CORS制限なし）
+ * - Web (ブラウザ): Cloudflare Workers経由でSteam APIを呼び出し（CORS対策）
  */
 
 import axios from 'axios';
+import { isNative } from './platform';
 
 interface SteamGameDetails {
   appid: number;
@@ -87,6 +91,13 @@ export interface GameData {
 
 export class SteamClient {
   /**
+   * Cloudflare Workers ProxyのURL（Web版のみ使用）
+   */
+  private static getProxyUrl(): string {
+    return process.env.NEXT_PUBLIC_STEAM_PROXY_URL || '';
+  }
+
+  /**
    * ブラウザ言語を取得してSteam言語コードに変換
    */
   private static getBrowserLanguage(): string {
@@ -128,12 +139,22 @@ export class SteamClient {
   }
 
   /**
-   * 現在のプレイヤー数を取得（バックエンドプロキシ経由）
+   * 現在のプレイヤー数を取得
    */
   static async getPlayerCount(appId: string): Promise<number | null> {
     try {
+      // Android/iOS: 直接Steam API
+      if (isNative()) {
+        const response = await axios.get<{ response: SteamPlayerCount }>(
+          `https://api.steampowered.com/ISteamUserStats/GetNumberOfCurrentPlayers/v1/?appid=${appId}`
+        );
+        return response.data.response.player_count;
+      }
+
+      // Web: Cloudflare Workers経由
+      const proxyUrl = this.getProxyUrl();
       const response = await axios.get<{ playerCount: number }>(
-        `/api/steam/player-count/${appId}`
+        `${proxyUrl}/player-count/${appId}`
       );
       return response.data.playerCount;
     } catch (error) {
@@ -143,22 +164,46 @@ export class SteamClient {
   }
 
   /**
-   * レビュー情報を取得（バックエンドプロキシ経由）
-   * 注: レビューサマリーはgetGameDetails()で取得されるため、
-   * ここでは個別レビューの取得のみを行う
+   * レビュー情報を取得
    */
   static async getReviewSummary(appId: string): Promise<ReviewData | null> {
-    // レビューサマリーはgetGameDetailsから取得する
-    // この関数は互換性のために残しているが、nullを返す
-    return null;
+    try {
+      // Android/iOS: 直接Steam API
+      if (isNative()) {
+        const response = await axios.get<{
+          success: number;
+          query_summary: SteamReviewSummary;
+        }>(`https://store.steampowered.com/appreviews/${appId}?json=1&num_per_page=0`);
+
+        if (!response.data.success || !response.data.query_summary) {
+          return null;
+        }
+
+        const summary = response.data.query_summary;
+        const totalReviews = summary.total_reviews;
+        const totalPositive = summary.total_positive;
+
+        return {
+          score: summary.review_score,
+          scoreDescription: summary.review_score_desc,
+          totalPositive: summary.total_positive,
+          totalNegative: summary.total_negative,
+          totalReviews: totalReviews,
+          positivePercentage:
+            totalReviews > 0 ? Math.round((totalPositive / totalReviews) * 100) : 0,
+        };
+      }
+
+      // Web: ゲーム詳細から取得するのでnullを返す
+      return null;
+    } catch (error) {
+      console.error('Error fetching Steam review summary:', error);
+      return null;
+    }
   }
 
   /**
-   * 個別レビューを取得（バックエンドプロキシ経由）
-   * @param appId Steam App ID
-   * @param reviewType 'positive' | 'negative' | 'all'
-   * @param numPerPage 取得するレビュー数（デフォルト: 10）
-   * @param language 言語フィルター（デフォルト: 'all'）
+   * 個別レビューを取得
    */
   static async getReviews(
     appId: string,
@@ -168,19 +213,45 @@ export class SteamClient {
   ): Promise<SteamReview[]> {
     try {
       const params = new URLSearchParams({
+        json: '1',
+        num_per_page: numPerPage.toString(),
+        filter: 'recent',
+        language: language,
+        purchase_type: 'all',
+      });
+
+      if (reviewType !== 'all') {
+        params.append('review_type', reviewType);
+      }
+
+      // Android/iOS: 直接Steam API
+      if (isNative()) {
+        const response = await axios.get<SteamReviewsResponse>(
+          `https://store.steampowered.com/appreviews/${appId}?${params.toString()}`
+        );
+
+        if (!response.data.success || !response.data.reviews) {
+          return [];
+        }
+
+        return response.data.reviews;
+      }
+
+      // Web: Cloudflare Workers経由
+      const proxyUrl = this.getProxyUrl();
+      const webParams = new URLSearchParams({
         numPerPage: numPerPage.toString(),
         language: language,
       });
 
-      // review_typeパラメータでpositive/negativeをフィルタ
       if (reviewType !== 'all') {
-        params.append('reviewType', reviewType);
+        webParams.append('reviewType', reviewType);
       }
 
       const response = await axios.get<{
         success: number;
         reviews: SteamReview[];
-      }>(`/api/steam/reviews/${appId}?${params.toString()}`);
+      }>(`${proxyUrl}/reviews/${appId}?${webParams.toString()}`);
 
       if (!response.data.success || !response.data.reviews) {
         return [];
@@ -194,10 +265,7 @@ export class SteamClient {
   }
 
   /**
-   * トップレビューを取得（positive/negativeそれぞれ上位を取得）
-   * @param appId Steam App ID
-   * @param count 各カテゴリーから取得する数（デフォルト: 3）
-   * @param language 言語フィルター（デフォルト: 'all'）
+   * トップレビューを取得
    */
   static async getTopReviews(
     appId: string,
@@ -221,20 +289,56 @@ export class SteamClient {
   }
 
   /**
-   * ゲーム詳細情報を取得（バックエンドプロキシ経由）
+   * ゲーム詳細情報を取得
    */
   static async getGameDetails(
     appId: string,
     acceptLanguage?: string
   ): Promise<GameData | null> {
     try {
-      // クライアント側ならブラウザ言語、サーバー側ならAccept-Language
       const language = acceptLanguage
         ? this.parseAcceptLanguage(acceptLanguage)
         : this.getBrowserLanguage();
 
+      // Android/iOS: 直接Steam API
+      if (isNative()) {
+        const [detailsResponse, playerCount, reviews] = await Promise.all([
+          axios.get(
+            `https://store.steampowered.com/api/appdetails?appids=${appId}&l=${language}`
+          ),
+          this.getPlayerCount(appId),
+          this.getReviewSummary(appId),
+        ]);
+
+        const gameData = detailsResponse.data[appId];
+
+        if (!gameData || !gameData.success) {
+          return null;
+        }
+
+        const data: SteamGameDetails = gameData.data;
+
+        return {
+          id: appId,
+          platform: 'steam',
+          name: data.name,
+          description: data.short_description,
+          image: data.header_image,
+          currentPlayers: playerCount || undefined,
+          price: data.price_overview?.final_formatted,
+          releaseDate: data.release_date?.date,
+          developer: data.developers?.[0],
+          publisher: data.publishers?.[0],
+          genres: data.genres?.map((g) => g.description),
+          storeUrl: `https://store.steampowered.com/app/${appId}`,
+          reviews: reviews || undefined,
+        };
+      }
+
+      // Web: Cloudflare Workers経由
+      const proxyUrl = this.getProxyUrl();
       const response = await axios.get<GameData>(
-        `/api/steam/game-details/${appId}?language=${language}`
+        `${proxyUrl}/game-details/${appId}?language=${language}`
       );
 
       return response.data;
@@ -245,13 +349,35 @@ export class SteamClient {
   }
 
   /**
-   * ゲーム検索（バックエンドプロキシ経由）
+   * ゲーム検索
    */
   static async searchGames(query: string, limit: number = 10): Promise<GameData[]> {
     try {
       const language = this.getBrowserLanguage();
+
+      // Android/iOS: 直接Steam API
+      if (isNative()) {
+        const response = await axios.get(
+          `https://store.steampowered.com/api/storesearch/?term=${encodeURIComponent(
+            query
+          )}&l=${language}&cc=JP`
+        );
+
+        const items = response.data.items?.slice(0, limit) || [];
+
+        return items.map((item: any) => ({
+          id: item.id.toString(),
+          platform: 'steam' as const,
+          name: item.name,
+          image: item.tiny_image,
+          price: item.price?.final_formatted,
+        }));
+      }
+
+      // Web: Cloudflare Workers経由
+      const proxyUrl = this.getProxyUrl();
       const response = await axios.get<GameData[]>(
-        `/api/steam/search?query=${encodeURIComponent(query)}&limit=${limit}&language=${language}`
+        `${proxyUrl}/search?query=${encodeURIComponent(query)}&limit=${limit}&language=${language}`
       );
 
       return response.data;
