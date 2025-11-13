@@ -4,6 +4,9 @@ Steamゲームの同接数をリアルタイムで検索し、ゲームの推薦
 
 ## 🚀 クイックスタート
 
+**🎯 完全セットアップガイド（初心者向け）:** [`GETTING_STARTED.md`](./GETTING_STARTED.md)
+→ プロジェクトのクローンからAndroidアプリのビルドまで完全解説！
+
 ### 推奨構成: 自宅サーバー + Cloudflare
 
 **🏠 本番デプロイガイド:** [`HOME_SERVER_SETUP.md`](./HOME_SERVER_SETUP.md)
@@ -199,7 +202,9 @@ suisen/
 
 | ドキュメント | 説明 |
 |------------|------|
-| [`HOME_SERVER_SETUP.md`](HOME_SERVER_SETUP.md) | **自宅サーバー + Cloudflare デプロイガイド** ⭐推奨⭐ |
+| [`GETTING_STARTED.md`](GETTING_STARTED.md) | **完全セットアップガイド** ⭐初心者向け⭐ |
+| [`HOME_SERVER_SETUP.md`](HOME_SERVER_SETUP.md) | 自宅サーバー + Cloudflare デプロイガイド |
+| [`DEVELOPMENT.md`](DEVELOPMENT.md) | 詳細な開発ガイド |
 | [`agents.md`](agents.md) | プロジェクト全体の技術詳細・アーキテクチャ |
 | [`docs/ANDROID_APP_GUIDE.md`](docs/ANDROID_APP_GUIDE.md) | Androidアプリ化ガイド |
 | [`docs/OPERATIONAL_GUIDE.md`](docs/OPERATIONAL_GUIDE.md) | 運営・保守ガイド |
