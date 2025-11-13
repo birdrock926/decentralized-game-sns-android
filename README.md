@@ -4,15 +4,19 @@ Steam、Itch.ioのゲーム同接数をリアルタイムで検索し、ゲー�
 
 ## 🚀 クイックスタート
 
-### デプロイ方法を選ぶ
+### 推奨構成: 自宅サーバー + Cloudflare
 
-**🏠 自宅サーバー + Cloudflare Tunnel（最推奨）:** [`HOME_SERVER_SETUP.md`](./HOME_SERVER_SETUP.md)
-→ **ほぼ無料**（電気代のみ）でアプリをデプロイ！固定IP・ポート開放不要、即座に開始可能
+**🏠 本番デプロイガイド:** [`HOME_SERVER_SETUP.md`](./HOME_SERVER_SETUP.md)
+→ **月額¥150～¥200**（電気代のみ）で本格運用！固定IP・ポート開放不要、即座に開始可能
 
-**🆓 OCI無料枠デプロイガイド:** [`OCI_FREE_TIER_SETUP.md`](./OCI_FREE_TIER_SETUP.md)
-→ **完全無料**でクラウドデプロイ！月額 $0 で運用可能（※取得難易度高）
+**構成:**
+- **Cloudflare Pages**: 静的ファイル配信（HTML/CSS/JS）
+- **Cloudflare Tunnel**: SSL、DDoS保護
+- **自宅サーバー**: APIのみ（Next.js API Routes + PostgreSQL）
 
-**📖 ローカル開発・その他デプロイ:** [`SETUP_GUIDE.md`](./SETUP_GUIDE.md)
+**対応規模:** 月間30～50万アクセス（Intel N100ミニPCの場合）
+
+---
 
 **❗ トラブルシューティング:** [`docs/TROUBLESHOOTING.md`](./docs/TROUBLESHOOTING.md)
 
@@ -200,141 +204,69 @@ suisen/
 
 | ドキュメント | 説明 |
 |------------|------|
+| [`HOME_SERVER_SETUP.md`](HOME_SERVER_SETUP.md) | **自宅サーバー + Cloudflare デプロイガイド** ⭐推奨⭐ |
 | [`agents.md`](agents.md) | プロジェクト全体の技術詳細・アーキテクチャ |
-| [`HOME_SERVER_SETUP.md`](HOME_SERVER_SETUP.md) | 自宅サーバー + Cloudflare Tunnel デプロイガイド ⭐NEW⭐ |
-| [`docs/SETUP.md`](docs/SETUP.md) | 初心者向け完全セットアップガイド |
+| [`docs/ANDROID_APP_GUIDE.md`](docs/ANDROID_APP_GUIDE.md) | Androidアプリ化ガイド |
 | [`docs/OPERATIONAL_GUIDE.md`](docs/OPERATIONAL_GUIDE.md) | 運営・保守ガイド |
-| [`docs/OCI_DEPLOYMENT.md`](docs/OCI_DEPLOYMENT.md) | OCI無料枠デプロイガイド |
-| [`docs/BOTTLENECK_ANALYSIS.md`](docs/BOTTLENECK_ANALYSIS.md) | パフォーマンスボトルネック詳細分析 |
-| [`docs/SCALING_STRATEGY.md`](docs/SCALING_STRATEGY.md) | サーバー側スケーリング戦略 |
-| [`docs/CLIENT_SIDE_OPTIMIZATION.md`](docs/CLIENT_SIDE_OPTIMIZATION.md) | クライアント側最適化でさらに3倍拡大 |
+| [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md) | トラブルシューティング |
+| [`docs/BOTTLENECK_ANALYSIS.md`](docs/BOTTLENECK_ANALYSIS.md) | パフォーマンスボトルネック分析 |
+| [`docs/SCALING_STRATEGY.md`](docs/SCALING_STRATEGY.md) | スケーリング戦略 |
+| [`docs/CLIENT_SIDE_OPTIMIZATION.md`](docs/CLIENT_SIDE_OPTIMIZATION.md) | クライアント側最適化 |
 | [`docs/AD_INTEGRATION.md`](docs/AD_INTEGRATION.md) | AdMob広告統合ガイド |
 
 ## 本番環境デプロイ
 
-### 自宅サーバー + Cloudflare Tunnel ⭐最推奨⭐
+### 推奨構成: 自宅サーバー + Cloudflare
 
-**ほぼ無料で即座に開始可能！**
+**アーキテクチャ:**
+```
+[クライアント/Androidアプリ]
+        ↓
+[Cloudflare Pages] ← 静的ファイル（HTML/CSS/JS）
+        ↓
+[Cloudflare Tunnel] ← SSL、DDoS保護
+        ↓
+[自宅サーバー] ← APIのみ（PostgreSQL）
+```
 
-**提供リソース:**
-- ✅ 自宅PC（例: i7 4コア8スレッド、RAM 16GB）
-- ✅ PostgreSQL（ローカル、容量無制限）
-- ✅ Cloudflare Tunnel（固定IP・ポート開放不要）
-- ✅ SSL自動（Cloudflare提供）
-- ✅ DDoS保護標準装備
-- 💰 **月額コスト: ¥500～¥1,000**（電気代のみ）
+**推奨ハードウェア:**
+- **Intel N100 ミニPC**（¥25,000）: 月間30～50万アクセス対応
+- **中古ノートPC**（¥40,000）: 月間50～100万アクセス対応
+- **Raspberry Pi 5**（¥15,000）: 月間10～30万アクセス対応
 
-**対応規模（i7 4C/8T、RAM 16GBの場合）:**
-- 月間ユーザー: 5,000～50,000人
-- 同時ユーザー: 500～5,000人
-- **OCIの無料枠と同等以上の性能！**
+**月額コスト:**
+- 電気代: **¥150～¥200**（Intel N100の場合）
+- 通信量: 約50GB/月（月間50万アクセス）
+- 家庭用光回線で余裕で対応可能 ✅
 
-**メリット:**
-- ✅ **即座に開始可能**（OCIの容量不足問題なし）
-- ✅ 固定IP不要、ポート開放不要
-- ✅ 高スペック活用可能
-- ✅ 容量・帯域幅無制限
+**通信量が激減する理由:**
+- 静的ファイル: Cloudflare Pages/APK梱包（自宅サーバー不使用）
+- ゲーム画像: Steam/Itch.io APIから直接取得
+- 自宅サーバー: APIのみ通信（JSON）
 
-**デプロイ手順:**
-1. Ubuntu/Linuxサーバー準備
-2. PostgreSQL、Node.js、PM2インストール
-3. アプリケーションビルド
-4. Cloudflare Tunnelセットアップ
-5. ドメイン設定、SSL自動取得
+**セットアップ時間:** 約40～50分
 
 **詳細ガイド**: [`HOME_SERVER_SETUP.md`](./HOME_SERVER_SETUP.md) を参照
 
----
+## Androidアプリ
 
-### Oracle Cloud Infrastructure (OCI) 無料枠
+このプロジェクトは **Capacitor** を使ってAndroid/iOSアプリ化されています。
 
-**完全無料で運営可能！**（※取得難易度高）
-
-**提供リソース (Always Free):**
-- ✅ Ampere A1 Compute: 4 OCPUs, 24 GB RAM
-- ✅ Autonomous Database: 1 OCPU, 20 GB
-- ✅ Block Storage: 200 GB
-- ✅ 帯域幅: 10 TB/月
-- 💰 **月額コスト: ¥0**
-
-**対応規模:**
-
-| 最適化 | 月間ユーザー | 同時ユーザー | コスト |
-|--------|------------|------------|--------|
-| 基本 | 2,000人 | 200-300人 | ¥0 |
-| +サーバーキャッシュ | 5,000人 | 800-1,500人 | ¥0 |
-| **+クライアント最適化** ⭐NEW⭐ | **15,000人** | **3,000-5,000人** | **¥0** |
-| +Redis | **25,000人** | **8,000-10,000人** | **¥0** |
-
-**ボトルネック & 解決策:**
-- 🔴 制約: Autonomous Database (1 OCPU)
-- ⭐ **解決1**: サーバーキャッシング（5倍）
-- ⭐ **解決2**: クライアント最適化（さらに3倍）⭐NEW⭐
-- 🟢 Compute/帯域幅は十分
-- 詳細: [`docs/CLIENT_SIDE_OPTIMIZATION.md`](docs/CLIENT_SIDE_OPTIMIZATION.md)
-
-**デプロイ手順:**
-1. OCIアカウント作成（クレジットカード登録必要、課金なし）
-2. Ampere A1 Compute VM作成
-3. Autonomous Database作成
-4. Node.js、Nginx、PM2のインストール
-5. アプリケーションデプロイ
-6. SSL証明書設定
-
-**詳細ガイド**: [`docs/OCI_DEPLOYMENT.md`](docs/OCI_DEPLOYMENT.md) を参照
-
-### Vercel (簡単デプロイ)
-
-**特徴:**
-- 自動デプロイ（Gitプッシュ時）
-- 無料プラン: 100 GB帯域幅/月
-- SSL自動設定、CDN標準装備
-
-**手順:**
-1. GitHubリポジトリをVercelに接続
-2. 環境変数を設定
-3. PostgreSQLデータベースを設定（Supabase、PlanetScale等）
-4. デプロイ
-
-### デプロイ比較
-
-| 項目 | 自宅サーバー | OCI無料枠 | Vercel無料 |
-|------|------------|----------|-----------|
-| 月額コスト | ¥500～¥1,000 | ¥0 | ¥0 |
-| CPU | 自由（例: i7 4C/8T） | 4コア | 制限あり |
-| メモリ | 自由（例: 16GB） | 24 GB | 1 GB |
-| DB | 含む（無制限） | 含む (20GB) | 別途必要 |
-| 帯域幅 | 無制限（ISP次第） | 10 TB | 100 GB |
-| 固定IP | 不要 | 必要 | 不要 |
-| ポート開放 | 不要 | 必要 | 不要 |
-| 取得難易度 | なし（即開始） | 高（容量不足） | なし |
-| 管理 | 手動 | 手動 | 自動 |
-
-**推奨:**
-- **即座に本格運営**: 自宅サーバー + Cloudflare Tunnel ⭐最推奨⭐
-- **完全無料優先**: OCI無料枠（取得できれば）
-- **簡単デプロイ優先**: Vercel
-
-## Android移植について
-
-このWebアプリは、React Nativeへの移植を考慮して設計されています：
-
-1. **React Nativeプロジェクト作成**
+**ビルド方法:**
 ```bash
-npx react-native init GameStatsApp --template react-native-template-typescript
+# Androidアプリとしてビルド
+npm run android:build
+
+# Android Studioで開く
+npm run android:open
 ```
 
-2. **主要な移行ポイント**:
-   - Next.js → React Native Navigation
-   - Tailwind CSS → React Native StyleSheet / NativeWind
-   - Image → React Native Image
-   - axios → そのまま使用可能
-   - React Query → そのまま使用可能
+**特徴:**
+- Webビューベースでネイティブアプリとして動作
+- 静的ファイルはAPKに梱包（オフライン動作可能）
+- APIのみ自宅サーバーと通信（通信量激減）
 
-3. **追加必要な機能**:
-   - Firebase Cloud Messaging (プッシュ通知)
-   - React Native Share (ネイティブ共有)
-   - AsyncStorage (ローカルストレージ)
+**詳細**: [`docs/ANDROID_APP_GUIDE.md`](./docs/ANDROID_APP_GUIDE.md)
 
 ## ライセンス
 
