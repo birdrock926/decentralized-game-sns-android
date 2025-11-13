@@ -1,6 +1,6 @@
 /**
- * クライアント側 or Server Component用のSteam APIクライアント
- * API Routeを経由せず直接Steam APIを呼び出す
+ * クライアント側 Steam APIクライアント
+ * バックエンドAPIプロキシ経由でSteam APIを呼び出す（CORS対策）
  */
 
 import axios from 'axios';
@@ -128,14 +128,14 @@ export class SteamClient {
   }
 
   /**
-   * 現在のプレイヤー数を取得
+   * 現在のプレイヤー数を取得（バックエンドプロキシ経由）
    */
   static async getPlayerCount(appId: string): Promise<number | null> {
     try {
-      const response = await axios.get<{ response: SteamPlayerCount }>(
-        `https://api.steampowered.com/ISteamUserStats/GetNumberOfCurrentPlayers/v1/?appid=${appId}`
+      const response = await axios.get<{ playerCount: number }>(
+        `/api/steam/player-count/${appId}`
       );
-      return response.data.response.player_count;
+      return response.data.playerCount;
     } catch (error) {
       console.error('Error fetching Steam player count:', error);
       return null;
@@ -143,40 +143,18 @@ export class SteamClient {
   }
 
   /**
-   * レビュー情報を取得
+   * レビュー情報を取得（バックエンドプロキシ経由）
+   * 注: レビューサマリーはgetGameDetails()で取得されるため、
+   * ここでは個別レビューの取得のみを行う
    */
   static async getReviewSummary(appId: string): Promise<ReviewData | null> {
-    try {
-      const response = await axios.get<{
-        success: number;
-        query_summary: SteamReviewSummary;
-      }>(`https://store.steampowered.com/appreviews/${appId}?json=1&num_per_page=0`);
-
-      if (!response.data.success || !response.data.query_summary) {
-        return null;
-      }
-
-      const summary = response.data.query_summary;
-      const totalReviews = summary.total_reviews;
-      const totalPositive = summary.total_positive;
-
-      return {
-        score: summary.review_score,
-        scoreDescription: summary.review_score_desc,
-        totalPositive: summary.total_positive,
-        totalNegative: summary.total_negative,
-        totalReviews: totalReviews,
-        positivePercentage:
-          totalReviews > 0 ? Math.round((totalPositive / totalReviews) * 100) : 0,
-      };
-    } catch (error) {
-      console.error('Error fetching Steam review summary:', error);
-      return null;
-    }
+    // レビューサマリーはgetGameDetailsから取得する
+    // この関数は互換性のために残しているが、nullを返す
+    return null;
   }
 
   /**
-   * 個別レビューを取得
+   * 個別レビューを取得（バックエンドプロキシ経由）
    * @param appId Steam App ID
    * @param reviewType 'positive' | 'negative' | 'all'
    * @param numPerPage 取得するレビュー数（デフォルト: 10）
@@ -190,21 +168,19 @@ export class SteamClient {
   ): Promise<SteamReview[]> {
     try {
       const params = new URLSearchParams({
-        json: '1',
-        num_per_page: numPerPage.toString(),
-        filter: 'recent',
+        numPerPage: numPerPage.toString(),
         language: language,
-        purchase_type: 'all',
       });
 
       // review_typeパラメータでpositive/negativeをフィルタ
       if (reviewType !== 'all') {
-        params.append('review_type', reviewType);
+        params.append('reviewType', reviewType);
       }
 
-      const response = await axios.get<SteamReviewsResponse>(
-        `https://store.steampowered.com/appreviews/${appId}?${params.toString()}`
-      );
+      const response = await axios.get<{
+        success: number;
+        reviews: SteamReview[];
+      }>(`/api/steam/reviews/${appId}?${params.toString()}`);
 
       if (!response.data.success || !response.data.reviews) {
         return [];
@@ -245,7 +221,7 @@ export class SteamClient {
   }
 
   /**
-   * ゲーム詳細情報を取得
+   * ゲーム詳細情報を取得（バックエンドプロキシ経由）
    */
   static async getGameDetails(
     appId: string,
@@ -257,37 +233,11 @@ export class SteamClient {
         ? this.parseAcceptLanguage(acceptLanguage)
         : this.getBrowserLanguage();
 
-      const [detailsResponse, playerCount, reviews] = await Promise.all([
-        axios.get(
-          `https://store.steampowered.com/api/appdetails?appids=${appId}&l=${language}`
-        ),
-        this.getPlayerCount(appId),
-        this.getReviewSummary(appId),
-      ]);
+      const response = await axios.get<GameData>(
+        `/api/steam/game-details/${appId}?language=${language}`
+      );
 
-      const gameData = detailsResponse.data[appId];
-
-      if (!gameData || !gameData.success) {
-        return null;
-      }
-
-      const data: SteamGameDetails = gameData.data;
-
-      return {
-        id: appId,
-        platform: 'steam',
-        name: data.name,
-        description: data.short_description,
-        image: data.header_image,
-        currentPlayers: playerCount || undefined,
-        price: data.price_overview?.final_formatted,
-        releaseDate: data.release_date?.date,
-        developer: data.developers?.[0],
-        publisher: data.publishers?.[0],
-        genres: data.genres?.map((g) => g.description),
-        storeUrl: `https://store.steampowered.com/app/${appId}`,
-        reviews: reviews || undefined,
-      };
+      return response.data;
     } catch (error) {
       console.error('Error fetching Steam game details:', error);
       return null;
@@ -295,26 +245,16 @@ export class SteamClient {
   }
 
   /**
-   * ゲーム検索
+   * ゲーム検索（バックエンドプロキシ経由）
    */
   static async searchGames(query: string, limit: number = 10): Promise<GameData[]> {
     try {
       const language = this.getBrowserLanguage();
-      const response = await axios.get(
-        `https://store.steampowered.com/api/storesearch/?term=${encodeURIComponent(
-          query
-        )}&l=${language}&cc=JP`
+      const response = await axios.get<GameData[]>(
+        `/api/steam/search?query=${encodeURIComponent(query)}&limit=${limit}&language=${language}`
       );
 
-      const items = response.data.items?.slice(0, limit) || [];
-
-      return items.map((item: any) => ({
-        id: item.id.toString(),
-        platform: 'steam' as const,
-        name: item.name,
-        image: item.tiny_image,
-        price: item.price?.final_formatted,
-      }));
+      return response.data;
     } catch (error) {
       console.error('Steam search error:', error);
       return [];
