@@ -10,7 +10,7 @@ const addWishlistSchema = z.object({
   gameId: z.string(),
   gameName: z.string(),
   gameImage: z.string().optional(),
-  platform: z.enum(['steam', 'itch']),
+  platform: z.enum(['steam']),
   addedPrice: z.string().optional(),
   targetPrice: z.string().optional(),
   notifyOnSale: z.boolean().default(true),

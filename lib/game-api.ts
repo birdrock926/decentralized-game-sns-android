@@ -26,7 +26,7 @@ interface SteamPlayerCount {
 
 interface GameData {
   id: string;
-  platform: "steam" | "itch";
+  platform: "steam";
   name: string;
   description?: string;
   image?: string;
@@ -57,9 +57,6 @@ export class GameAPIService {
     } catch (error) {
       console.error("Steam search error:", error);
     }
-
-    // Search Itch.io (note: Itch.io doesn't have official search API, would need scraping)
-    // For now, we'll focus on Steam
 
     return results;
   }
@@ -92,7 +89,7 @@ export class GameAPIService {
   /**
    * Get detailed game information with caching
    */
-  static async getGameDetails(gameId: string, platform: "steam" | "itch", acceptLanguage: string = 'ja'): Promise<GameData | null> {
+  static async getGameDetails(gameId: string, platform: "steam", acceptLanguage: string = 'ja'): Promise<GameData | null> {
     // Check cache first
     const cached = await this.getCachedGame(gameId, platform);
     if (cached) {
@@ -100,13 +97,7 @@ export class GameAPIService {
     }
 
     // Fetch fresh data
-    let gameData: GameData | null = null;
-
-    if (platform === "steam") {
-      gameData = await this.fetchSteamGameDetails(gameId, acceptLanguage);
-    } else if (platform === "itch") {
-      gameData = await this.fetchItchGameDetails(gameId);
-    }
+    const gameData = await this.fetchSteamGameDetails(gameId, acceptLanguage);
 
     // Cache the result
     if (gameData) {
@@ -195,17 +186,6 @@ export class GameAPIService {
   }
 
   /**
-   * Fetch Itch.io game details
-   * Note: Itch.io doesn't have a public API for game details
-   * This is a placeholder for future implementation
-   */
-  private static async fetchItchGameDetails(gameId: string): Promise<GameData | null> {
-    // TODO: Implement Itch.io scraping or use their API if available
-    console.warn("Itch.io API not yet implemented");
-    return null;
-  }
-
-  /**
    * Get cached game data
    */
   private static async getCachedGame(gameId: string, platform: string): Promise<GameData | null> {
@@ -225,7 +205,7 @@ export class GameAPIService {
 
     return {
       id: gameId,
-      platform: platform as "steam" | "itch",
+      platform: platform as "steam",
       name: cached.name,
       description: cached.description || undefined,
       image: cached.image || undefined,
@@ -281,7 +261,7 @@ export class GameAPIService {
   /**
    * Batch fetch multiple games
    */
-  static async batchGetGames(gameIds: Array<{ id: string; platform: "steam" | "itch" }>, acceptLanguage: string = 'ja'): Promise<GameData[]> {
+  static async batchGetGames(gameIds: Array<{ id: string; platform: "steam" }>, acceptLanguage: string = 'ja'): Promise<GameData[]> {
     const results = await Promise.all(
       gameIds.map(({ id, platform }) => this.getGameDetails(id, platform, acceptLanguage))
     );

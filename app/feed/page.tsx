@@ -15,7 +15,7 @@ interface TrendingGame {
   id: string;
   name: string;
   image?: string;
-  platform: 'steam' | 'itch';
+  platform: 'steam';
   currentPlayers?: number;
 }
 

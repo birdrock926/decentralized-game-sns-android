@@ -10,7 +10,7 @@ export async function GET(
     const { searchParams } = new URL(request.url);
     const days = parseInt(searchParams.get('days') || '30');
 
-    if (platform !== 'steam' && platform !== 'itch') {
+    if (platform !== 'steam') {
       return NextResponse.json({ error: 'Invalid platform' }, { status: 400 });
     }
 

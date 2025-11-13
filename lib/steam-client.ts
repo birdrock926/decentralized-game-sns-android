@@ -70,7 +70,7 @@ export interface SteamReviewsResponse {
 
 export interface GameData {
   id: string;
-  platform: 'steam' | 'itch';
+  platform: 'steam';
   name: string;
   description?: string;
   image?: string;

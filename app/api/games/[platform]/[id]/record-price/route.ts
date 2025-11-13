@@ -13,7 +13,7 @@ export async function POST(
   try {
     const { platform, id } = params;
 
-    if (platform !== 'steam' && platform !== 'itch') {
+    if (platform !== 'steam') {
       return NextResponse.json({ error: 'Invalid platform' }, { status: 400 });
     }
 

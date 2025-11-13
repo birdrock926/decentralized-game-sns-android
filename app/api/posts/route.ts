@@ -12,7 +12,7 @@ const createPostSchema = z.object({
   gameId: z.string(),
   gameName: z.string(),
   gameImage: z.string().optional(),
-  platform: z.enum(['steam', 'itch']),
+  platform: z.enum(['steam']),
   title: z.string().min(1).max(100),
   content: z.string().min(1).max(2000), // 最小文字数制限を10文字から1文字に変更
   rating: z.number().min(1).max(5).optional(),

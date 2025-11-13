@@ -18,7 +18,7 @@ import { useTranslation } from '@/lib/i18n';
 interface CreatePostModalProps {
   game: {
     id: string;
-    platform: 'steam' | 'itch';
+    platform: 'steam';
     name: string;
     image?: string;
   };

@@ -175,7 +175,7 @@ model Post {
   id          String   @id @default(cuid())
   gameId      String   // Steam AppID or Itch.io game ID
   gameName    String
-  platform    String   // "steam" or "itch"
+  platform    String   // "steam"
   content     String
   rating      Int?     // 1-5 stars (optional)
   imageUrl    String?
@@ -258,7 +258,7 @@ model Notification {
 model GameCache {
   id         String   @id @default(cuid())
   gameId     String   @unique
-  platform   String   // "steam" or "itch"
+  platform   String   // "steam"
   data       String   // JSON string
   expiresAt  DateTime
   createdAt  DateTime @default(now())

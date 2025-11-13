@@ -24,7 +24,7 @@ export class PriceHistoryService {
    */
   static async recordPrice(params: {
     gameId: string;
-    platform: 'steam' | 'itch';
+    platform: 'steam';
     price?: string;
     priceInCents?: number;
     currency?: string;

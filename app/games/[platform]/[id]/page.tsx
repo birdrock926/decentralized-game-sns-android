@@ -21,7 +21,7 @@ export default function GameDetailsPage() {
       // クライアント側で言語を検出
       const language = navigator.language || 'ja';
 
-      if (platform !== 'steam' && platform !== 'itch') {
+      if (platform !== 'steam') {
         setError(true);
         setIsLoading(false);
         return;

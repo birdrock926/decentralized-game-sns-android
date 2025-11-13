@@ -14,7 +14,7 @@ import { SteamClient } from '@/lib/steam-client';
 
 interface Game {
   id: string;
-  platform: 'steam' | 'itch';
+  platform: 'steam';
   name: string;
   image?: string;
   currentPlayers?: number;

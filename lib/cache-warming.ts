@@ -129,7 +129,7 @@ export class CacheWarmingService {
       await Promise.all(
         batch.map(async (game) => {
           try {
-            await GameAPIService.getGameDetails(game.gameId, game.platform as 'steam' | 'itch');
+            await GameAPIService.getGameDetails(game.gameId, game.platform as 'steam');
             success++;
             console.log(`[CacheWarming] ✓ Cached frequently viewed game ${game.gameId} (${game._count.gameId} posts)`);
           } catch (error) {
@@ -189,7 +189,7 @@ export class CacheWarmingService {
           try {
             // gameId から platform prefix を削除
             const gameId = game.gameId.replace(`${game.platform}_`, '');
-            await GameAPIService.getGameDetails(gameId, game.platform as 'steam' | 'itch');
+            await GameAPIService.getGameDetails(gameId, game.platform as 'steam');
             success++;
             console.log(`[CacheWarming] ✓ Refreshed cache for ${game.gameId}`);
           } catch (error) {
@@ -219,15 +219,13 @@ export class CacheWarmingService {
   static async getCacheStats(): Promise<{
     totalCached: number;
     steamCached: number;
-    itchCached: number;
     averageAge: number; // 平均キャッシュ年齢（分）
     oldestCache: Date | null;
     newestCache: Date | null;
   }> {
-    const [total, steam, itch, oldest, newest] = await Promise.all([
+    const [total, steam, oldest, newest] = await Promise.all([
       prisma.gameCache.count(),
       prisma.gameCache.count({ where: { platform: 'steam' } }),
-      prisma.gameCache.count({ where: { platform: 'itch' } }),
       prisma.gameCache.findFirst({ orderBy: { lastFetched: 'asc' } }),
       prisma.gameCache.findFirst({ orderBy: { lastFetched: 'desc' } }),
     ]);
@@ -249,7 +247,6 @@ export class CacheWarmingService {
     return {
       totalCached: total,
       steamCached: steam,
-      itchCached: itch,
       averageAge,
       oldestCache: oldest?.lastFetched || null,
       newestCache: newest?.lastFetched || null,
