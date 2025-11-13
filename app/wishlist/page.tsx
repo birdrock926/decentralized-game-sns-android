@@ -102,7 +102,7 @@ export default function WishlistPage() {
             <h2 className="text-2xl font-bold mb-2">プレミアム限定機能</h2>
             <p className="text-gray-400 mb-6">
               ウィッシュリスト機能はプレミアムユーザー限定です。<br />
-              プレミアムプランに登録すると、ゲームの価格追跡やセール通知を受け取れます。
+              プレミアムプランに登録すると、お気に入りのゲームを追跡できます。
             </p>
             <Link href="/settings">
               <Button variant="primary" leftIcon={<Crown size={18} />}>

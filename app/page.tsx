@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Search, TrendingUp, Users, Star, Tag, BarChart3, ThumbsUp } from 'lucide-react';
+import { Search, TrendingUp, Users, Star, ThumbsUp } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import { useSession } from 'next-auth/react';
@@ -36,7 +36,7 @@ export default function Home() {
               <span className="gradient-text">GameStats</span>
             </h1>
             <p className="text-xl md:text-2xl text-gray-300 mb-8 max-w-3xl mx-auto">
-              Steam、Itch.ioのゲーム同接数をリアルタイムで検索し、
+              Steamゲームの同接数をリアルタイムで検索し、
               <br />
               コミュニティでゲームの推薦を共有しよう
             </p>
@@ -69,7 +69,7 @@ export default function Home() {
               </div>
               <h3 className="text-xl font-bold mb-2">リアルタイム統計</h3>
               <p className="text-gray-400">
-                Steam、Itch.ioのゲーム同接数をリアルタイムで確認。
+                Steamゲームの同接数をリアルタイムで確認。
                 トレンドのゲームをいち早く発見できます。
               </p>
             </Card>
@@ -97,28 +97,6 @@ export default function Home() {
             </Card>
 
             <Card gradient hover className="p-8">
-              <div className="w-12 h-12 bg-red-500/20 rounded-lg flex items-center justify-center mb-4">
-                <Tag size={24} className="text-red-500" />
-              </div>
-              <h3 className="text-xl font-bold mb-2">セール情報</h3>
-              <p className="text-gray-400">
-                お得なセール情報を自動で検出。価格推移グラフで
-                購入のベストタイミングを判断できます。
-              </p>
-            </Card>
-
-            <Card gradient hover className="p-8">
-              <div className="w-12 h-12 bg-blue-500/20 rounded-lg flex items-center justify-center mb-4">
-                <BarChart3 size={24} className="text-blue-500" />
-              </div>
-              <h3 className="text-xl font-bold mb-2">価格履歴追跡</h3>
-              <p className="text-gray-400">
-                ゲームの価格変動を自動記録。過去の最安値や
-                価格トレンドを一目で確認できます。
-              </p>
-            </Card>
-
-            <Card gradient hover className="p-8">
               <div className="w-12 h-12 bg-purple-500/20 rounded-lg flex items-center justify-center mb-4">
                 <ThumbsUp size={24} className="text-purple-500" />
               </div>
@@ -128,31 +106,6 @@ export default function Home() {
                 割合やレビュー数を即座にチェック。
               </p>
             </Card>
-          </div>
-        </div>
-      </section>
-
-      {/* Sales Highlight Section */}
-      <section className="py-20 px-4 bg-gradient-to-br from-red-500/10 to-orange-500/10">
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-12">
-            <div className="inline-flex items-center gap-2 bg-red-500/20 px-4 py-2 rounded-full mb-4">
-              <Tag className="text-red-400" size={20} />
-              <span className="text-red-400 font-semibold">お得な情報</span>
-            </div>
-            <h2 className="text-3xl md:text-4xl font-bold mb-4">
-              セール情報をお見逃しなく
-            </h2>
-            <p className="text-xl text-gray-300 max-w-2xl mx-auto">
-              価格履歴を自動追跡し、お得なセール情報を見つけましょう
-            </p>
-          </div>
-          <div className="flex justify-center">
-            <Link href="/sales">
-              <Button variant="primary" size="lg" leftIcon={<Tag size={20} />}>
-                セール中のゲームを見る
-              </Button>
-            </Link>
           </div>
         </div>
       </section>

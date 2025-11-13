@@ -2,7 +2,7 @@
 
 import { useSession, signOut } from 'next-auth/react';
 import Link from 'next/link';
-import { Bell, Menu, Search, User, LogOut, Settings, Shield, Tag } from 'lucide-react';
+import { Bell, Menu, Search, User, LogOut, Settings, Shield } from 'lucide-react';
 import { useState } from 'react';
 import Avatar from '@/components/ui/Avatar';
 import Button from '@/components/ui/Button';
@@ -62,10 +62,6 @@ export default function Header() {
             </Link>
             <Link href="/trending" className="text-gray-300 hover:text-white transition-colors">
               {t('nav.trending')}
-            </Link>
-            <Link href="/sales" className="flex items-center gap-1 text-accent-400 hover:text-accent-300 transition-colors font-semibold">
-              <Tag size={18} />
-              セール
             </Link>
           </nav>
 

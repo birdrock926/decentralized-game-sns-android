@@ -231,7 +231,6 @@ export default function SettingsPage() {
                   <p className="text-sm font-medium mb-2">プレミアム特典</p>
                   <ul className="space-y-1 text-sm text-gray-400">
                     <li>✓ ウィッシュリスト機能</li>
-                    <li>✓ セール通知</li>
                     <li>✓ レビュー優先表示</li>
                     <li>✓ カスタムレビューカラー</li>
                     <li>✓ 広告非表示</li>
@@ -245,7 +244,7 @@ export default function SettingsPage() {
                   プレミアムプランでさらに多くの機能をご利用いただけます
                 </p>
                 <ul className="space-y-2 text-sm text-gray-400 mb-6 text-left max-w-md mx-auto">
-                  <li>✓ ウィッシュリスト機能とセール通知</li>
+                  <li>✓ ウィッシュリスト機能</li>
                   <li>✓ レビュー優先表示</li>
                   <li>✓ カスタムレビューカラー</li>
                   <li>✓ 広告非表示</li>
