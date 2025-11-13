@@ -4,8 +4,13 @@ Steam、Itch.ioのゲーム同接数をリアルタイムで検索し、ゲー�
 
 ## 🚀 クイックスタート
 
-**🆓 OCI無料枠デプロイガイド（推奨）:** [`OCI_FREE_TIER_SETUP.md`](./OCI_FREE_TIER_SETUP.md)
-→ **完全無料**でアプリをデプロイ！月額 $0 で運用可能
+### デプロイ方法を選ぶ
+
+**🏠 自宅サーバー + Cloudflare Tunnel（最推奨）:** [`HOME_SERVER_SETUP.md`](./HOME_SERVER_SETUP.md)
+→ **ほぼ無料**（電気代のみ）でアプリをデプロイ！固定IP・ポート開放不要、即座に開始可能
+
+**🆓 OCI無料枠デプロイガイド:** [`OCI_FREE_TIER_SETUP.md`](./OCI_FREE_TIER_SETUP.md)
+→ **完全無料**でクラウドデプロイ！月額 $0 で運用可能（※取得難易度高）
 
 **📖 ローカル開発・その他デプロイ:** [`SETUP_GUIDE.md`](./SETUP_GUIDE.md)
 
@@ -196,19 +201,54 @@ suisen/
 | ドキュメント | 説明 |
 |------------|------|
 | [`agents.md`](agents.md) | プロジェクト全体の技術詳細・アーキテクチャ |
+| [`HOME_SERVER_SETUP.md`](HOME_SERVER_SETUP.md) | 自宅サーバー + Cloudflare Tunnel デプロイガイド ⭐NEW⭐ |
 | [`docs/SETUP.md`](docs/SETUP.md) | 初心者向け完全セットアップガイド |
 | [`docs/OPERATIONAL_GUIDE.md`](docs/OPERATIONAL_GUIDE.md) | 運営・保守ガイド |
 | [`docs/OCI_DEPLOYMENT.md`](docs/OCI_DEPLOYMENT.md) | OCI無料枠デプロイガイド |
 | [`docs/BOTTLENECK_ANALYSIS.md`](docs/BOTTLENECK_ANALYSIS.md) | パフォーマンスボトルネック詳細分析 |
 | [`docs/SCALING_STRATEGY.md`](docs/SCALING_STRATEGY.md) | サーバー側スケーリング戦略 |
-| [`docs/CLIENT_SIDE_OPTIMIZATION.md`](docs/CLIENT_SIDE_OPTIMIZATION.md) | クライアント側最適化でさらに3倍拡大 ⭐NEW⭐ |
+| [`docs/CLIENT_SIDE_OPTIMIZATION.md`](docs/CLIENT_SIDE_OPTIMIZATION.md) | クライアント側最適化でさらに3倍拡大 |
 | [`docs/AD_INTEGRATION.md`](docs/AD_INTEGRATION.md) | AdMob広告統合ガイド |
 
 ## 本番環境デプロイ
 
-### Oracle Cloud Infrastructure (OCI) 無料枠 ⭐推奨⭐
+### 自宅サーバー + Cloudflare Tunnel ⭐最推奨⭐
 
-**完全無料で運営可能！**
+**ほぼ無料で即座に開始可能！**
+
+**提供リソース:**
+- ✅ 自宅PC（例: i7 4コア8スレッド、RAM 16GB）
+- ✅ PostgreSQL（ローカル、容量無制限）
+- ✅ Cloudflare Tunnel（固定IP・ポート開放不要）
+- ✅ SSL自動（Cloudflare提供）
+- ✅ DDoS保護標準装備
+- 💰 **月額コスト: ¥500～¥1,000**（電気代のみ）
+
+**対応規模（i7 4C/8T、RAM 16GBの場合）:**
+- 月間ユーザー: 5,000～50,000人
+- 同時ユーザー: 500～5,000人
+- **OCIの無料枠と同等以上の性能！**
+
+**メリット:**
+- ✅ **即座に開始可能**（OCIの容量不足問題なし）
+- ✅ 固定IP不要、ポート開放不要
+- ✅ 高スペック活用可能
+- ✅ 容量・帯域幅無制限
+
+**デプロイ手順:**
+1. Ubuntu/Linuxサーバー準備
+2. PostgreSQL、Node.js、PM2インストール
+3. アプリケーションビルド
+4. Cloudflare Tunnelセットアップ
+5. ドメイン設定、SSL自動取得
+
+**詳細ガイド**: [`HOME_SERVER_SETUP.md`](./HOME_SERVER_SETUP.md) を参照
+
+---
+
+### Oracle Cloud Infrastructure (OCI) 無料枠
+
+**完全無料で運営可能！**（※取得難易度高）
 
 **提供リソース (Always Free):**
 - ✅ Ampere A1 Compute: 4 OCPUs, 24 GB RAM
@@ -258,17 +298,21 @@ suisen/
 
 ### デプロイ比較
 
-| 項目 | OCI無料枠 | Vercel無料 |
-|------|----------|-----------|
-| 月額コスト | ¥0 | ¥0 |
-| CPU | 4コア | 制限あり |
-| メモリ | 24 GB | 1 GB |
-| DB | 含む (20GB) | 別途必要 |
-| 帯域幅 | 10 TB | 100 GB |
-| 管理 | 手動 | 自動 |
+| 項目 | 自宅サーバー | OCI無料枠 | Vercel無料 |
+|------|------------|----------|-----------|
+| 月額コスト | ¥500～¥1,000 | ¥0 | ¥0 |
+| CPU | 自由（例: i7 4C/8T） | 4コア | 制限あり |
+| メモリ | 自由（例: 16GB） | 24 GB | 1 GB |
+| DB | 含む（無制限） | 含む (20GB) | 別途必要 |
+| 帯域幅 | 無制限（ISP次第） | 10 TB | 100 GB |
+| 固定IP | 不要 | 必要 | 不要 |
+| ポート開放 | 不要 | 必要 | 不要 |
+| 取得難易度 | なし（即開始） | 高（容量不足） | なし |
+| 管理 | 手動 | 手動 | 自動 |
 
 **推奨:**
-- **無料で本格運営**: OCI無料枠
+- **即座に本格運営**: 自宅サーバー + Cloudflare Tunnel ⭐最推奨⭐
+- **完全無料優先**: OCI無料枠（取得できれば）
 - **簡単デプロイ優先**: Vercel
 
 ## Android移植について
