@@ -168,9 +168,11 @@ curl https://api.yourdomain.com/api/posts  # 外部からテスト
 
 ---
 
-### ステップ3: Cloudflare Pagesデプロイ
+### ステップ3: 静的ファイルビルド & デプロイ
 
-#### 3-1. 静的ファイルビルド
+> **重要:** Web版とNative版でビルド成果物が完全に分離されています。
+
+#### 3-1. Web版ビルド（Cloudflare Pages用）
 
 \`\`\`bash
 # ローカルPC（開発環境）で実行
@@ -180,17 +182,29 @@ cd suisen
 cat > .env.production << EOF
 NEXT_PUBLIC_APP_URL="https://yourdomain.com"
 NEXT_PUBLIC_API_URL="https://api.yourdomain.com"
-NEXT_PUBLIC_BUILD_TARGET="static"
+NEXT_PUBLIC_BUILD_TARGET="static-web"
 EOF
 
-# 静的ビルド
-npm run build:static
+# Web用静的ビルド
+npm run build:web
 
-# outディレクトリ生成確認
-ls -la out/
+# out-web/ ディレクトリ生成確認
+ls -la out-web/
 \`\`\`
 
-#### 3-2. Cloudflare Pagesデプロイ
+#### 3-1b. Native版ビルド（Android/iOS用）
+
+\`\`\`bash
+# Native用ビルドは別コマンド
+npm run build:native
+
+# out-native/ ディレクトリ生成確認
+ls -la out-native/
+\`\`\`
+
+> **将来的な更新:** Web版だけ更新する場合は `npm run build:web` のみ実行し、Native版は更新しないことが可能です。逆も同様。
+
+#### 3-2. Cloudflare Pages デプロイ（Web版）
 
 **方法A: Wranglerを使用（CLI）**
 
@@ -201,8 +215,8 @@ npm install -g wrangler
 # Cloudflareログイン
 wrangler login
 
-# デプロイ
-wrangler pages deploy out --project-name=gamestats
+# Web版をデプロイ
+wrangler pages deploy out-web --project-name=gamestats
 
 # 完了後、URLが表示される
 # 例: https://gamestats.pages.dev
@@ -212,11 +226,28 @@ wrangler pages deploy out --project-name=gamestats
 
 1. https://dash.cloudflare.com/ → Pages
 2. 「Create a project」→「Upload assets」
-3. `out`ディレクトリをアップロード
+3. `out-web`ディレクトリをアップロード
 4. プロジェクト名: `gamestats`
 5. デプロイ完了
 
-#### 3-3. カスタムドメイン設定
+#### 3-3. Android/iOS デプロイ（Native版）
+
+\`\`\`bash
+# Android APKビルド
+npm run android:build
+
+# または手動で
+npm run build:native
+npx cap sync android
+npx cap open android
+# → Android Studioでビルド
+
+# iOS
+npm run ios:build
+# → Xcodeでビルド
+\`\`\`
+
+#### 3-4. カスタムドメイン設定（Web版）
 
 \`\`\`bash
 # カスタムドメイン追加
@@ -248,7 +279,7 @@ curl https://yourdomain.com
 ### アプリケーション更新
 
 \`\`\`bash
-# 1. 自宅APIサーバー更新
+# 1. 自宅APIサーバー更新（必ずAPI側を更新）
 cd ~/suisen
 git pull origin main
 npm install
@@ -256,11 +287,22 @@ npx prisma migrate deploy
 npm run build:api
 pm2 restart gamestats-api
 
-# 2. Cloudflare Pages更新
+# 2. Web版更新（独立して更新可能）
 cd /path/to/suisen
-npm run build:static
-wrangler pages deploy out --project-name=gamestats
+npm run build:web
+wrangler pages deploy out-web --project-name=gamestats
+
+# 3. Native版更新（独立して更新可能）
+npm run build:native
+npx cap sync android
+npx cap sync ios
+# → 各ストアに提出
 \`\`\`
+
+> **独立更新の例:**
+> - Web版のUIだけ変更 → `npm run build:web` のみ実行
+> - Android版のみ変更 → `npm run build:native` のみ実行
+> - API側の変更 → `npm run build:api` のみ実行
 
 ### ログ確認
 

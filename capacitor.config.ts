@@ -3,7 +3,7 @@ import { CapacitorConfig } from '@capacitor/cli';
 const config: CapacitorConfig = {
   appId: 'com.gamestats.app',
   appName: 'GameStats',
-  webDir: 'out',
+  webDir: 'out-native',
   bundledWebRuntime: false,
   server: {
     androidScheme: 'https',

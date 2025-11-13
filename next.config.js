@@ -1,13 +1,19 @@
 /** @type {import('next').NextConfig} */
 
-// 静的エクスポート（Cloudflare Pages/Android用）か判定
-const isStatic = process.env.NEXT_PUBLIC_BUILD_TARGET === 'static';
+// ビルドターゲット判定
+// - 'static-web': Web用静的エクスポート（Cloudflare Pages用）
+// - 'static-native': Native用静的エクスポート（Android/iOS APK用）
+// - 'api': APIサーバー用（自宅サーバー用）
+const buildTarget = process.env.NEXT_PUBLIC_BUILD_TARGET || 'api';
+const isStaticWeb = buildTarget === 'static-web';
+const isStaticNative = buildTarget === 'static-native';
+const isStatic = isStaticWeb || isStaticNative;
 
 const nextConfig = {
   // 静的エクスポートモード
   ...(isStatic && {
     output: 'export',
-    distDir: 'out',
+    distDir: isStaticWeb ? 'out-web' : 'out-native',
     trailingSlash: true,
   }),
 
