@@ -135,23 +135,6 @@ async function handleCreatePost(request: NextRequest) {
         }
       }
 
-      // Update game cache posts count
-      await tx.gameCache.upsert({
-        where: {
-          gameId: validatedData.gameId,
-        },
-        update: {
-          postsCount: { increment: 1 },
-        },
-        create: {
-          gameId: validatedData.gameId,
-          platform: validatedData.platform,
-          name: validatedData.gameName,
-          image: validatedData.gameImage,
-          postsCount: 1,
-        },
-      });
-
       // Update user posts count if not anonymous
       if (!isAnonymous && session?.user) {
         await tx.user.update({
