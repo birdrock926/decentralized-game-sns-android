@@ -6,13 +6,6 @@ import PostCard from '@/components/posts/PostCard';
 import Loading from '@/components/ui/Loading';
 import Card from '@/components/ui/Card';
 
-// 静的エクスポート用: 空の配列を返してクライアントサイドで動的に解決
-export function generateStaticParams() {
-  return [];
-}
-
-export const dynamicParams = true;
-
 export default function PostDetailPage({ params }: { params: { id: string } }) {
   const { data: post, isLoading } = useQuery({
     queryKey: ['post', params.id],

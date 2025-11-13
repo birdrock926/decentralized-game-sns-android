@@ -1,0 +1,3 @@
+# Cloudflare Pages SPA Fallback
+# すべてのルートをindex.htmlにリダイレクト（クライアントサイドルーティング用）
+/* /index.html 200

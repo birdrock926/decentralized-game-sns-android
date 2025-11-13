@@ -1,12 +1,19 @@
-import { notFound } from 'next/navigation';
+'use client';
+
+import { useEffect, useState } from 'react';
+import { useParams } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Calendar, Eye, User, ArrowLeft } from 'lucide-react';
 import Card from '@/components/ui/Card';
 import Badge from '@/components/ui/Badge';
 import Button from '@/components/ui/Button';
+import Loading from '@/components/ui/Loading';
 import { formatDistanceToNow } from 'date-fns';
 import { ja } from 'date-fns/locale';
+import apiClient from '@/lib/api-client';
+
+
 
 interface Article {
   id: string;
@@ -31,38 +38,49 @@ interface Article {
   adPositions?: number[];
 }
 
-async function getArticle(slug: string): Promise<Article | null> {
-  try {
-    const res = await fetch(
-      `${process.env.NEXTAUTH_URL}/api/articles/${slug}`,
-      {
-        next: { revalidate: 300 }, // Cache for 5 minutes
+export default function ArticlePage() {
+  const params = useParams();
+  const slug = params.slug as string;
+  const [article, setArticle] = useState<Article | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchArticle = async () => {
+      try {
+        const response = await apiClient.get(`/api/articles/${slug}`);
+        setArticle(response.data);
+      } catch (error) {
+        console.error('Error fetching article:', error);
+        setArticle(null);
+      } finally {
+        setIsLoading(false);
       }
+    };
+
+    fetchArticle();
+  }, [slug]);
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Loading size="lg" text="記事を読み込み中..." />
+      </div>
     );
-
-    if (!res.ok) {
-      return null;
-    }
-
-    return res.json();
-  } catch (error) {
-    console.error('Error fetching article:', error);
-    return null;
   }
-}
-
-export default async function ArticlePage({
-  params,
-}: {
-  params: { slug: string };
-}) {
-  const article = await getArticle(params.slug);
 
   if (!article) {
-    notFound();
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Card className="p-8 text-center">
+          <p className="text-gray-400">記事が見つかりませんでした</p>
+          <Link href="/articles" className="mt-4 inline-block">
+            <Button>記事一覧に戻る</Button>
+          </Link>
+        </Card>
+      </div>
+    );
   }
 
-  // Insert ads at specified positions
   const renderContentWithAds = () => {
     if (!article.adPositions || article.adPositions.length === 0) {
       return (
@@ -72,14 +90,12 @@ export default async function ArticlePage({
       );
     }
 
-    // Split content by character positions and insert ad placeholders
     const content = article.content;
     const parts: React.ReactNode[] = [];
     let lastIndex = 0;
 
     article.adPositions.sort((a, b) => a - b).forEach((position, idx) => {
       if (position > lastIndex && position < content.length) {
-        // Add content before ad
         parts.push(
           <div
             key={`content-${idx}`}
@@ -90,7 +106,6 @@ export default async function ArticlePage({
           />
         );
 
-        // Add ad placeholder
         parts.push(
           <div
             key={`ad-${idx}`}
@@ -104,7 +119,6 @@ export default async function ArticlePage({
       }
     });
 
-    // Add remaining content
     if (lastIndex < content.length) {
       parts.push(
         <div
@@ -123,16 +137,13 @@ export default async function ArticlePage({
   return (
     <div className="min-h-screen py-8 px-4">
       <div className="max-w-4xl mx-auto">
-        {/* Back Button */}
         <Link href="/articles" className="inline-block mb-6">
           <Button variant="ghost" leftIcon={<ArrowLeft size={18} />}>
             記事一覧に戻る
           </Button>
         </Link>
 
-        {/* Article Card */}
         <Card className="overflow-hidden">
-          {/* Cover Image */}
           {article.coverImage && (
             <div className="relative h-96 w-full bg-dark-900">
               <Image
@@ -145,10 +156,8 @@ export default async function ArticlePage({
           )}
 
           <div className="p-8">
-            {/* Title */}
             <h1 className="text-4xl font-bold mb-4">{article.title}</h1>
 
-            {/* Meta */}
             <div className="flex items-center gap-6 mb-6 text-sm text-gray-400 pb-6 border-b border-dark-700">
               <div className="flex items-center gap-2">
                 {article.author.image ? (
@@ -184,7 +193,6 @@ export default async function ArticlePage({
               </div>
             </div>
 
-            {/* Tags */}
             {article.tags.length > 0 && (
               <div className="flex flex-wrap gap-2 mb-6">
                 {article.tags.map((tag) => (
@@ -197,14 +205,12 @@ export default async function ArticlePage({
               </div>
             )}
 
-            {/* Excerpt */}
             {article.excerpt && (
               <div className="p-4 bg-dark-900/50 rounded-lg border-l-4 border-primary-500 mb-8">
                 <p className="text-gray-300 italic">{article.excerpt}</p>
               </div>
             )}
 
-            {/* Content with Ads */}
             <div className="prose prose-invert prose-lg max-w-none">
               {renderContentWithAds()}
             </div>
@@ -213,19 +219,4 @@ export default async function ArticlePage({
       </div>
     </div>
   );
-}
-
-export async function generateMetadata({ params }: { params: { slug: string } }) {
-  const article = await getArticle(params.slug);
-
-  if (!article) {
-    return {
-      title: '記事が見つかりません',
-    };
-  }
-
-  return {
-    title: article.title,
-    description: article.excerpt || article.title,
-  };
 }

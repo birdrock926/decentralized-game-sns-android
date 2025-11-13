@@ -1,124 +1,114 @@
-import { Metadata } from 'next';
-import { notFound } from 'next/navigation';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
-import { prisma } from '@/lib/prisma';
+'use client';
+
+import { useEffect, useState } from 'react';
+import { useParams } from 'next/navigation';
+import { useSession } from 'next-auth/react';
+import apiClient from '@/lib/api-client';
 import UserProfileClient from './UserProfileClient';
+import Loading from '@/components/ui/Loading';
+import Card from '@/components/ui/Card';
+import Link from 'next/link';
+import Button from '@/components/ui/Button';
 
-interface UserPageProps {
-  params: {
-    userId: string;
+
+
+interface User {
+  id: string;
+  name: string | null;
+  image: string | null;
+  bio: string | null;
+  location: string | null;
+  website: string | null;
+  createdAt: Date;
+  postsCount: number;
+  followersCount: number;
+  followingCount: number;
+  isFollowing: boolean;
+}
+
+interface Post {
+  id: string;
+  title: string;
+  content: string;
+  rating: number | null;
+  gameId: string;
+  gameName: string;
+  gameImage: string | null;
+  platform: string;
+  createdAt: Date;
+  user: {
+    id: string;
+    name: string | null;
+    image: string | null;
+  } | null;
+  tags?: Array<{
+    id: string;
+    name: string;
+    slug: string;
+  }>;
+  _count: {
+    likes: number;
   };
+  isLiked?: boolean;
 }
 
-async function getUserData(userId: string) {
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    select: {
-      id: true,
-      name: true,
-      image: true,
-      bio: true,
-      location: true,
-      website: true,
-      createdAt: true,
-      postsCount: true,
-      followersCount: true,
-      followingCount: true,
-    },
-  });
+export default function UserPage() {
+  const params = useParams();
+  const { data: session } = useSession();
+  const userId = params.userId as string;
+  const [user, setUser] = useState<User | null>(null);
+  const [posts, setPosts] = useState<Post[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
-  return user;
-}
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        // ユーザー情報を取得
+        const userResponse = await apiClient.get(`/api/users/${userId}`);
+        setUser(userResponse.data);
 
-async function getUserPosts(userId: string) {
-  const posts = await prisma.post.findMany({
-    where: {
-      userId,
-      isDeleted: false,
-    },
-    include: {
-      user: {
-        select: {
-          id: true,
-          name: true,
-          image: true,
-        },
-      },
-      postTags: {
-        include: {
-          tag: {
-            select: {
-              id: true,
-              name: true,
-              slug: true,
-            },
-          },
-        },
-      },
-      _count: {
-        select: {
-          likes: true,
-        },
-      },
-    },
-    orderBy: {
-      createdAt: 'desc',
-    },
-    take: 20,
-  });
-
-  return posts.map((post) => ({
-    ...post,
-    tags: post.postTags.map((pt) => pt.tag),
-    postTags: undefined,
-  }));
-}
-
-export async function generateMetadata({ params }: UserPageProps): Promise<Metadata> {
-  const user = await getUserData(params.userId);
-
-  if (!user) {
-    return {
-      title: 'User Not Found',
+        // ユーザーの投稿を取得
+        const postsResponse = await apiClient.get(`/api/posts?userId=${userId}`);
+        setPosts(postsResponse.data);
+      } catch (error) {
+        console.error('Error fetching user data:', error);
+        setUser(null);
+      } finally {
+        setIsLoading(false);
+      }
     };
+
+    fetchData();
+  }, [userId]);
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Loading size="lg" text="プロフィールを読み込み中..." />
+      </div>
+    );
   }
-
-  return {
-    title: `${user.name || 'User'} - GameStats`,
-    description: user.bio || `${user.name || 'User'}のプロフィール`,
-  };
-}
-
-export default async function UserPage({ params }: UserPageProps) {
-  const session = await getServerSession(authOptions);
-  const user = await getUserData(params.userId);
 
   if (!user) {
-    notFound();
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Card className="p-8 text-center">
+          <p className="text-gray-400">ユーザーが見つかりませんでした</p>
+          <Link href="/" className="mt-4 inline-block">
+            <Button>ホームに戻る</Button>
+          </Link>
+        </Card>
+      </div>
+    );
   }
 
-  const posts = await getUserPosts(params.userId);
-
-  // Check if current user is following this user
-  let isFollowing = false;
-  if (session?.user) {
-    const follow = await prisma.follow.findUnique({
-      where: {
-        followerId_followingId: {
-          followerId: session.user.id,
-          followingId: params.userId,
-        },
-      },
-    });
-    isFollowing = !!follow;
-  }
+  const isOwnProfile = session?.user?.id === userId;
 
   return (
     <UserProfileClient
-      user={{ ...user, isFollowing }}
-      initialPosts={posts}
-      isOwnProfile={session?.user?.id === params.userId}
+      user={user as any}
+      initialPosts={posts as any}
+      isOwnProfile={isOwnProfile}
     />
   );
 }

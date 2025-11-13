@@ -12,6 +12,7 @@
 /out-web/
 /out-native/
 .api-backup/
+.dynamic-routes-backup/
 
 # production
 /build
