@@ -1,6 +1,19 @@
 /** @type {import('next').NextConfig} */
+
+// 静的エクスポート（Cloudflare Pages/Android用）か判定
+const isStatic = process.env.NEXT_PUBLIC_BUILD_TARGET === 'static';
+
 const nextConfig = {
+  // 静的エクスポートモード
+  ...(isStatic && {
+    output: 'export',
+    distDir: 'out',
+    trailingSlash: true,
+  }),
+
   images: {
+    // 静的エクスポート時は画像最適化を無効化
+    ...(isStatic && { unoptimized: true }),
     remotePatterns: [
       {
         protocol: 'https',

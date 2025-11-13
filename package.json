@@ -5,17 +5,22 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "build:static": "NEXT_PUBLIC_BUILD_TARGET=static next build",
+    "build:pages": "npm run build:static",
+    "build:api": "next build",
     "start": "next start",
+    "start:api": "next start -p 3001",
     "lint": "next lint",
     "postinstall": "prisma generate",
     "clear-sessions": "node scripts/clear-sessions.js",
     "android:init": "npx cap add android",
     "android:sync": "npx cap sync android",
     "android:open": "npx cap open android",
-    "android:build": "npm run build && npx cap sync android && npx cap open android",
+    "android:build": "npm run build:static && npx cap sync android && npx cap open android",
     "ios:init": "npx cap add ios",
     "ios:sync": "npx cap sync ios",
-    "ios:open": "npx cap open ios"
+    "ios:open": "npx cap open ios",
+    "ios:build": "npm run build:static && npx cap sync ios && npx cap open ios"
   },
   "dependencies": {
     "@capacitor/android": "^6.0.0",
