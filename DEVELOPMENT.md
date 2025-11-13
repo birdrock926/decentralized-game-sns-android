@@ -139,9 +139,6 @@ NEXT_PUBLIC_API_URL=""
 
 # CORS許可オリジン
 ALLOWED_ORIGINS="http://localhost:3000,capacitor://localhost,ionic://localhost"
-
-# Steam API キー（必須）
-STEAM_API_KEY="your-steam-api-key"
 ```
 
 ### ステップ3: NEXTAUTH_SECRET の生成
@@ -153,14 +150,6 @@ openssl rand -base64 32
 # 出力例: kJh3sd8fSDKJH23kjhsdf982734kjhSDKJHsd=
 # この値を .env.local の NEXTAUTH_SECRET に設定
 ```
-
-### ステップ4: Steam API キーの取得
-
-1. [Steam Web API Key](https://steamcommunity.com/dev/apikey) にアクセス
-2. Steamアカウントでログイン
-3. ドメイン名に `localhost` を入力
-4. 利用規約に同意してキーを取得
-5. 取得したキーを `.env.local` の `STEAM_API_KEY` に設定
 
 ### オプション設定
 
@@ -830,9 +819,6 @@ NEXT_PUBLIC_API_URL="https://api.yourdomain.com"
 
 # CORS許可オリジン
 ALLOWED_ORIGINS="https://yourdomain.pages.dev,https://yourdomain.com,capacitor://localhost,ionic://localhost"
-
-# Steam API キー
-STEAM_API_KEY="your-steam-api-key"
 ```
 
 ```bash

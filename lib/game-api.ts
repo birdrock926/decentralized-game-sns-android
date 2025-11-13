@@ -42,8 +42,6 @@ interface GameData {
 }
 
 export class GameAPIService {
-  private static steamApiKey = process.env.STEAM_API_KEY;
-
   /**
    * Search games across platforms
    */
