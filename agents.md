@@ -2,10 +2,10 @@
 
 ## 📋 プロジェクト概要
 
-GameStatsは、Steam及びItch.ioのゲームの同時接続数をリアルタイムで検索し、ユーザーがゲームの推薦を共有できるソーシャルプラットフォームです。
+GameStatsは、Steamゲームの同時接続数をリアルタイムで検索し、ユーザーがゲームの推薦を共有できるソーシャルプラットフォームです。
 
 ### 主要機能
-- 🎮 **ゲーム検索**: Steam/Itch.ioのゲーム検索とリアルタイム同接数表示
+- 🎮 **ゲーム検索**: Steamゲーム検索とリアルタイム同接数表示
 - 📝 **投稿システム**: ゲームの推薦・レビュー投稿 (5段階評価付き)
 - 💬 **ソーシャル機能**: いいね、コメント、フォロー
 - 🚨 **通報機能**: 不適切な投稿の通報システム
@@ -41,7 +41,6 @@ GameStatsは、Steam及びItch.ioのゲームの同時接続数をリアルタ�
 
 ### 外部API
 - **Steam Web API** - ゲーム情報・プレイヤー数取得
-- **Itch.io API** - ゲーム情報取得
 
 ### ツール・ライブラリ
 - **axios 1.7** - HTTP クライアント
@@ -87,7 +86,7 @@ GameStatsは、Steam及びItch.ioのゲームの同時接続数をリアルタ�
 ├── lib/                          # ライブラリ・ユーティリティ
 │   ├── auth.ts                   # NextAuth設定
 │   ├── prisma.ts                 # Prismaクライアント
-│   ├── game-api.ts               # ゲームAPI統合
+│   ├── steam-client.ts           # Steamクライアント（クライアントサイド）
 │   └── ad-service.ts             # 広告サービス
 ├── prisma/                       # Prismaスキーマ
 │   └── schema.prisma             # データベーススキーマ
@@ -132,7 +131,7 @@ GameStatsは、Steam及びItch.ioのゲームの同時接続数をリアルタ�
     ↓             ↓          ↓
 ┌────────┐  ┌──────────┐  ┌──────────┐
 │ Prisma │  │ Steam API│  │NextAuth  │
-│   ORM  │  │ Itch API │  │  OAuth   │
+│   ORM  │  │          │  │  OAuth   │
 └───┬────┘  └──────────┘  └──────────┘
     │
     ↓
@@ -173,7 +172,7 @@ model User {
 ```prisma
 model Post {
   id          String   @id @default(cuid())
-  gameId      String   // Steam AppID or Itch.io game ID
+  gameId      String   // Steam AppID
   gameName    String
   platform    String   // "steam"
   content     String
@@ -250,21 +249,6 @@ model Notification {
 
   @@index([userId, isRead])
   @@index([createdAt])
-}
-```
-
-### GameCache (ゲームキャッシュ)
-```prisma
-model GameCache {
-  id         String   @id @default(cuid())
-  gameId     String   @unique
-  platform   String   // "steam"
-  data       String   // JSON string
-  expiresAt  DateTime
-  createdAt  DateTime @default(now())
-
-  @@index([gameId, platform])
-  @@index([expiresAt])
 }
 ```
 
@@ -372,50 +356,16 @@ model Follow {
 
 ## 🚀 API最適化戦略
 
-### 1. プロアクティブキャッシング ⭐NEW⭐
-**人気ゲームの事前キャッシュで95%高速化**
+### 1. クライアントサイドAPI呼び出し
+- ゲーム情報はクライアント側でSteam APIに直接リクエスト
+- サーバー負荷の大幅な軽減
+- `lib/steam-client.ts`を使用
 
-- **キャッシュウォーミング**: 人気ゲームを定期的に自動キャッシュ
-- **Cron実行**: 毎日6:00, 18:00にトップ100ゲームをキャッシュ
-- **効果**: レスポンス時間 1-3秒 → 50-100ms（95%削減）
-- **実装**: `lib/cache-warming.ts`, `/api/cache/warm`
-
-**従来（リアクティブ）:**
-```
-ユーザーリクエスト → DBチェック → Steam API → 遅い
-```
-
-**改善後（プロアクティブ）:**
-```
-事前キャッシュ（Cron） → ユーザーリクエスト → 即座にレスポンス
-```
-
-**設定:**
-```json
-// vercel.json
-{
-  "crons": [
-    { "path": "/api/cache/warm?type=popular&limit=50", "schedule": "0 6,18 * * *" }
-  ]
-}
-```
-
-**詳細:** `docs/SCALING_STRATEGY.md`
-
-### 2. GameCache モデル
-- 5分間のゲーム情報キャッシュ
-- Steam APIのレート制限回避
-- lastFetched フィールドで期限管理
-
-### 3. バッチリクエスト
-- 複数のゲーム情報を1回のAPIコールで取得
-- `GameAPIService.batchGetGames()` 実装済み
-
-### 4. クライアントサイド画像読み込み
-- ゲーム画像は直接 Steam/Itch.io CDNから読み込み
+### 2. クライアントサイド画像読み込み
+- ゲーム画像は直接 Steam CDNから読み込み
 - サーバー負荷軽減
 
-### 5. React Query
+### 3. React Query
 - 自動キャッシング
 - バックグラウンド更新
 - 重複リクエスト防止
@@ -519,7 +469,6 @@ vercel
 - `NEXTAUTH_SECRET` - ランダムな秘密鍵
 - `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`
 - `TWITTER_CLIENT_ID` / `TWITTER_CLIENT_SECRET`
-- `STEAM_API_KEY`
 
 ### デプロイ比較表
 

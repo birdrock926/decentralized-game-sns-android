@@ -75,7 +75,6 @@ NEXTAUTH_SECRET="$(openssl rand -base64 32)"
 NEXT_PUBLIC_APP_URL="https://yourdomain.com"
 NEXT_PUBLIC_API_URL=""
 ALLOWED_ORIGINS="https://yourdomain.com,https://yourdomain.pages.dev,capacitor://localhost"
-STEAM_API_KEY="your-steam-api-key"
 GOOGLE_CLIENT_ID=""
 GOOGLE_CLIENT_SECRET=""
 EOF

@@ -27,7 +27,7 @@ Steamゲームの同接数をリアルタイムで検索し、ゲームの推薦
 ## 主な機能
 
 ### ユーザー向け機能
-- 🎮 **ゲーム検索**: Steam、Itch.ioのゲームを検索
+- 🎮 **ゲーム検索**: Steamゲームを検索
 - 📊 **リアルタイム統計**: ゲームの同接数、ピーク数を表示
 - 💬 **投稿機能**: お気に入りのゲームを投稿・共有
 - ❤️ **いいね機能**: 他のユーザーの投稿を評価
@@ -50,7 +50,6 @@ Steamゲームの同接数をリアルタイムで検索し、ゲームの推薦
 - 📋 **ウィッシュリスト無制限**: お気に入りゲームを無制限登録
 
 ### 技術的特徴
-- ⚡ **キャッシュ機能**: ゲーム情報を一定期間キャッシュしてAPI使用量を削減
 - 🎨 **モダンUI**: Framer Motionによる滑らかなアニメーション
 - 📱 **プラットフォーム別UI**: Android/iOSとWeb版で最適化されたレイアウト
 - 💰 **収益化対応**: AdMob（Android）、AdSense（Web）、サブスクリプション
@@ -80,7 +79,6 @@ Steamゲームの同接数をリアルタイムで検索し、ゲームの推薦
 
 - **外部API**:
   - Steam Web API
-  - Itch.io API
 
 ## セットアップ
 
@@ -126,14 +124,8 @@ GOOGLE_CLIENT_SECRET="your-google-client-secret"
 TWITTER_CLIENT_ID="your-twitter-client-id"
 TWITTER_CLIENT_SECRET="your-twitter-client-secret"
 
-# Steam API (https://steamcommunity.com/dev/apikey)
-STEAM_API_KEY="your-steam-api-key"
-
 # Admin emails (comma separated)
 ADMIN_EMAILS="admin@example.com"
-
-# Cache settings
-CACHE_DURATION_SECONDS="300"
 ```
 
 4. **データベースのセットアップ**
@@ -165,11 +157,6 @@ npm run dev
 3. OAuth 2.0設定で `http://localhost:3000/api/auth/callback/twitter` をコールバックURLに追加
 4. Client IDとClient Secretを`.env`に設定
 
-### Steam API
-1. [Steam API Key](https://steamcommunity.com/dev/apikey)にアクセス
-2. APIキーを取得
-3. `.env`に設定
-
 ## プロジェクト構成
 
 ```
@@ -189,8 +176,8 @@ suisen/
 │   └── ui/               # UIコンポーネント
 ├── lib/                   # ユーティリティとヘルパー
 │   ├── auth.ts           # NextAuth設定
-│   ├── game-api.ts       # ゲームAPI統合
 │   ├── prisma.ts         # Prismaクライアント
+│   ├── steam-client.ts   # Steamクライアント（クライアントサイド）
 │   └── utils.ts          # ユーティリティ関数
 ├── prisma/               # Prismaスキーマ
 │   └── schema.prisma     # データベーススキーマ
@@ -206,7 +193,6 @@ suisen/
 - **Like**: いいね
 - **Report**: 通報
 - **Notification**: 通知
-- **GameCache**: ゲーム情報キャッシュ
 - **Follow**: フォロー関係
 
 ## 📚 ドキュメント

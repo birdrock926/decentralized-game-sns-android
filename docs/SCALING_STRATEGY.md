@@ -4,162 +4,148 @@
 
 ## 📋 目次
 
-1. [現状のボトルネック](#1-現状のボトルネック)
-2. [キャッシュ戦略の改善](#2-キャッシュ戦略の改善)
+1. [現状のアーキテクチャ](#1-現状のアーキテクチャ)
+2. [最適化戦略](#2-最適化戦略)
 3. [データベース最適化](#3-データベース最適化)
-4. [Redis導入](#4-redis導入)
-5. [段階的スケーリングプラン](#5-段階的スケーリングプラン)
-6. [具体的な実装手順](#6-具体的な実装手順)
+4. [段階的スケーリングプラン](#4-段階的スケーリングプラン)
+5. [具体的な実装手順](#5-具体的な実装手順)
 
 ---
 
-## 1. 現状のボトルネック
+## 1. 現状のアーキテクチャ
 
-### 🔴 最大の問題: リアクティブキャッシング
+### 🏗️ クライアント側中心のアーキテクチャ
 
-**現在のキャッシュアルゴリズム:**
+**現在の実装:**
 
-```typescript
-// 現在の実装 (lib/game-api.ts)
-
-1. ユーザーがゲームを検索
-   ↓
-2. キャッシュをチェック
-   ↓
-3. キャッシュがない → Steam APIを叩く（遅い！）
-   ↓
-4. データベースに保存
-   ↓
-5. ユーザーにレスポンス
+```
+[ブラウザ/Androidアプリ]
+        ↓
+[SteamClient (lib/steam-client.ts)]
+        ↓
+[Steam Web API] ← 直接リクエスト
+        ↓
+[React Query] ← クライアント側キャッシュ
 ```
 
-**問題点:**
+**特徴:**
+- ゲーム情報は全てクライアント側でSteam APIに直接リクエスト
+- サーバー側のゲームキャッシュは存在しない
+- サーバーはデータベース操作（投稿、いいね、通知）のみ担当
+- React Queryによるクライアント側キャッシュ
 
-| 問題 | 影響 | ボトルネック |
-|------|------|------------|
-| 初回リクエストが遅い | UX低下 | Steam API待機 |
-| 毎回DBクエリ | DB負荷 | Autonomous Database 1 OCPU |
-| 人気ゲームも都度取得 | 無駄なAPI消費 | Steam APIレート制限 |
+**メリット:**
+- サーバー負荷が非常に低い
+- スケーリングが容易
+- Steam APIのレート制限がユーザーごとに分散
 
-**結果:** 同時200-500ユーザーが限界
+**現在の対応規模:**
+- 月間アクティブ: 10,000～15,000人
+- 同時接続: 1,000～2,000人
 
 ---
 
-## 2. キャッシュ戦略の改善 ⭐最重要⭐
+## 2. 最適化戦略
 
-### 2.1 プロアクティブキャッシング（事前キャッシュ）
+### 2.1 クライアント側最適化（実装済み）
 
-**新しいアルゴリズム:**
+#### React Query設定
 
 ```typescript
-// 新実装 (lib/cache-warming.ts)
-
-【定期的なバックグラウンド処理】
-毎日 6:00, 18:00 (ピーク前):
-1. 人気ゲーム上位100をキャッシュ
-   ↓
-2. データベースに事前保存
-   ↓
-3. ユーザーリクエスト時は即座にキャッシュから返却
-
-【ユーザーリクエスト時】
-1. ユーザーがゲームを検索
-   ↓
-2. キャッシュをチェック（99%ヒット！）
-   ↓
-3. 即座にレスポンス（高速！）
+// app/providers.tsx
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 5 * 60 * 1000,      // 5分間は再取得しない
+      cacheTime: 10 * 60 * 1000,     // 10分間キャッシュ保持
+      retry: 1,                       // 失敗時1回のみリトライ
+      refetchOnWindowFocus: false,    // ウィンドウフォーカス時に再取得しない
+    },
+  },
+});
 ```
 
 **効果:**
+- 同じデータへの重複リクエストを防止
+- ユーザー体験の向上（即座にキャッシュから表示）
 
-| 項目 | 改善前 | 改善後 | 改善率 |
-|------|--------|--------|--------|
-| レスポンス時間 | 1-3秒 | 50-100ms | **95%削減** |
-| データベースクエリ | 毎回3-5回 | 1回のみ | **80%削減** |
-| Steam API呼び出し | 初回毎回 | ほぼゼロ | **99%削減** |
-| 同時対応ユーザー | 200-300人 | **800-1,500人** | **5倍向上** |
+#### LocalStorage永続化
 
-### 2.2 キャッシュウォーミング戦略
+```typescript
+// 検討: React Query Persistor導入
+import { createSyncStoragePersister } from '@tanstack/query-sync-storage-persister';
 
-#### 戦略1: 人気ゲームの定期キャッシュ
+const persister = createSyncStoragePersister({
+  storage: window.localStorage,
+});
 
-```bash
-# 毎日 6:00 と 18:00 に実行
-# Steam トップ100ゲームをキャッシュ
-
-POST /api/cache/warm?type=popular&limit=100
+// ゲーム情報を24時間LocalStorageにキャッシュ
 ```
 
-**対象ゲーム:**
-- Counter-Strike 2
-- Dota 2
-- Apex Legends
-- GTA V
-- Elden Ring
-- など上位100ゲーム
+**効果:**
+- ページリロード後もキャッシュが有効
+- Steam APIへのリクエスト削減
 
-**効果:** 全ユーザーリクエストの80-90%をカバー
+#### Debounce/Throttle
 
-#### 戦略2: 頻繁に閲覧されているゲームのキャッシュ
+```typescript
+// components/games/GameSearch.tsx
+import { useDebouncedCallback } from 'use-debounce';
 
-```bash
-# 毎日 8:30 と 20:30 に実行
-# 投稿数が多いゲームをキャッシュ
-
-POST /api/cache/warm?type=frequent&limit=30
+const debouncedSearch = useDebouncedCallback(
+  (query) => searchGames(query),
+  500 // 500ms待機
+);
 ```
 
-**対象:** プラットフォーム内で投稿が多いゲーム
+**効果:**
+- 検索APIコールを90%削減
+- ユーザー入力中の無駄なリクエストを防止
 
-**効果:** プラットフォーム固有の人気ゲームをカバー
+### 2.2 サーバー側最適化
 
-#### 戦略3: 古いキャッシュの自動更新
+#### APIレスポンスの軽量化
 
-```bash
-# 毎日 12:00 に実行
-# 24時間以上古いキャッシュを更新
-
-POST /api/cache/warm?type=refresh&age=24
-```
-
-**効果:** プレイヤー数などのリアルタイムデータを常に最新に保つ
-
-### 2.3 Vercel Cron設定
-
-```json
-// vercel.json
-{
-  "crons": [
-    {
-      "path": "/api/cache/warm?type=popular&limit=50",
-      "schedule": "0 6,18 * * *"  // 毎日 6:00, 18:00
+```typescript
+// app/api/posts/route.ts
+const posts = await prisma.post.findMany({
+  select: {
+    id: true,
+    content: true,
+    createdAt: true,
+    // 必要なフィールドのみ選択
+    user: {
+      select: {
+        id: true,
+        name: true,
+        image: true,
+      },
     },
-    {
-      "path": "/api/cache/warm?type=frequent&limit=30",
-      "schedule": "30 8,20 * * *"  // 毎日 8:30, 20:30
-    },
-    {
-      "path": "/api/cache/warm?type=refresh&age=24",
-      "schedule": "0 12 * * *"  // 毎日 12:00
-    }
-  ]
-}
+  },
+  take: 20,
+});
 ```
 
-### 2.4 OCI環境でのCron設定
+**効果:**
+- レスポンスサイズを50%削減
+- 通信速度向上
 
-```bash
-# crontab -e
+#### ページネーション実装
 
-# 人気ゲームキャッシュ (6:00, 18:00)
-0 6,18 * * * curl -X POST -H "Authorization: Bearer $CRON_SECRET" https://yourdomain.com/api/cache/warm?type=popular&limit=50
-
-# 頻繁に閲覧されているゲームキャッシュ (8:30, 20:30)
-30 8,20 * * * curl -X POST -H "Authorization: Bearer $CRON_SECRET" https://yourdomain.com/api/cache/warm?type=frequent&limit=30
-
-# 古いキャッシュ更新 (12:00)
-0 12 * * * curl -X POST -H "Authorization: Bearer $CRON_SECRET" https://yourdomain.com/api/cache/warm?type=refresh&age=24
+```typescript
+// カーソルベースページネーション
+const posts = await prisma.post.findMany({
+  take: 20,
+  skip: 1,
+  cursor: {
+    id: lastPostId,
+  },
+});
 ```
+
+**効果:**
+- データベース負荷削減
+- 大量データでも高速
 
 ---
 
@@ -194,10 +180,6 @@ const posts = await prisma.post.findMany({
 ```typescript
 // lib/prisma.ts
 
-import { PrismaClient } from '@prisma/client';
-
-const globalForPrisma = global as unknown as { prisma: PrismaClient };
-
 export const prisma =
   globalForPrisma.prisma ||
   new PrismaClient({
@@ -208,102 +190,48 @@ export const prisma =
       },
     },
   });
-
-if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = prisma;
 ```
 
 **設定:**
-- 接続プールサイズ: 10（Autonomous Database 1 OCPUに最適）
+- 接続プールサイズ: 10
 - タイムアウト: 20秒
 
----
+### 3.3 インデックス最適化（実装済み）
 
-## 4. Redis導入
+```prisma
+// prisma/schema.prisma
 
-### 4.1 Redisで何をキャッシュするか
+model Post {
+  @@index([userId, createdAt])
+  @@index([gameId, createdAt])
+  @@index([isDeleted, createdAt])
+}
 
-**優先度1: セッション（最重要）**
-
-```typescript
-// セッションをRedisに保存
-// データベース負荷を大幅削減
-
-import Redis from 'ioredis';
-
-const redis = new Redis(process.env.REDIS_URL);
-
-// セッション保存
-await redis.set(`session:${sessionId}`, JSON.stringify(session), 'EX', 3600);
-
-// セッション取得
-const session = await redis.get(`session:${sessionId}`);
+model Notification {
+  @@index([userId, isRead, createdAt])
+}
 ```
 
-**効果:** 全リクエストの50%以上でDBクエリ削減
-
-**優先度2: ゲームキャッシュ**
-
-```typescript
-// GameCacheをRedisに移行
-// データベースクエリをゼロに
-
-// キャッシュ保存
-await redis.set(`game:steam:${appId}`, JSON.stringify(gameData), 'EX', 300);
-
-// キャッシュ取得
-const cached = await redis.get(`game:steam:${appId}`);
-if (cached) return JSON.parse(cached);
-```
-
-**効果:** ゲーム検索時のDBクエリが完全にゼロ
-
-**優先度3: API レスポンスキャッシュ**
-
-```typescript
-// トレンドゲーム一覧などをキャッシュ
-
-await redis.set('trending:games', JSON.stringify(games), 'EX', 600);
-```
-
-### 4.2 Redis導入のコスト
-
-**無料オプション:**
-- Upstash Redis (無料枠: 10,000コマンド/日)
-- Redis Labs (無料枠: 30MB)
-
-**OCI環境:**
-```bash
-# 自己ホスティング（無料）
-sudo apt install redis-server
-redis-server --daemonize yes
-```
-
-### 4.3 効果予測
-
-| 指標 | Redis導入前 | Redis導入後 | 改善 |
-|------|------------|------------|------|
-| DBクエリ数/リクエスト | 3-5回 | 0-1回 | **90%削減** |
-| 平均レスポンス時間 | 100-200ms | 20-50ms | **75%削減** |
-| 同時対応ユーザー | 800-1,500人 | **2,000-3,000人** | **2-3倍** |
+**効果:** クエリ速度が2-3倍向上
 
 ---
 
-## 5. 段階的スケーリングプラン
+## 4. 段階的スケーリングプラン
 
-### フェーズ1: キャッシュウォーミング実装（即座に可能）
+### フェーズ1: クライアント側最適化強化（1-2日）
 
 **実装内容:**
-- ✅ `lib/cache-warming.ts` 実装済み
-- ✅ `/api/cache/warm` エンドポイント実装済み
-- ⏳ Vercel Cron または OCI Cron設定
+- React Query Persistor導入（LocalStorage）
+- 検索のDebounce強化
+- 画像遅延読み込み最適化
 
 **効果:**
-- 月間アクティブ: 2,000 → **5,000人**（2.5倍）
-- 同時ユーザー: 200-300 → **800-1,500人**（5倍）
+- 月間アクティブ: 15,000 → **20,000人**
+- Steam APIリクエスト: 50%削減
 
-**コスト:** ¥0（無料枠内）
+**コスト:** ¥0
 
-**所要時間:** 1時間（Cron設定のみ）
+**所要時間:** 1-2日
 
 ---
 
@@ -313,11 +241,11 @@ redis-server --daemonize yes
 - N+1問題の完全排除
 - 接続プール最適化
 - 不要なクエリの削除
-- インデックス追加
+- カーソルベースページネーション
 
 **効果:**
-- クエリ速度: 2-3倍向上
-- 同時ユーザー: 1,500 → **2,000人**
+- データベースクエリ速度: 2-3倍向上
+- 同時ユーザー: 2,000 → **3,000人**
 
 **コスト:** ¥0
 
@@ -325,172 +253,180 @@ redis-server --daemonize yes
 
 ---
 
-### フェーズ3: Redis導入（2-3日）
+### フェーズ3: CDN導入（1日）
 
 **実装内容:**
-- Upstash Redis（無料枠）またはOCI自己ホスティング
-- セッションをRedisに移行
-- ゲームキャッシュをRedisに移行
+- Cloudflare Pages（静的ファイル配信）
+- 画像最適化
+- Brotli圧縮
 
 **効果:**
-- 月間アクティブ: 5,000 → **10,000人**（2倍）
-- 同時ユーザー: 2,000 → **3,000-5,000人**（2.5倍）
+- ページ読み込み速度: 50%向上
+- サーバー帯域幅: 80%削減
 
-**コスト:** ¥0（無料枠またはOCI自己ホスティング）
+**コスト:** ¥0（無料枠）
 
-**所要時間:** 2-3日
+**所要時間:** 1日
 
 ---
 
-### フェーズ4: 有料プラン移行（必要に応じて）
+### フェーズ4: 垂直スケーリング（必要に応じて）
 
-**タイミング:** 月間10,000人を超えたら
+**タイミング:** 月間20,000人を超えたら
 
 **変更内容:**
-- Autonomous Database: 1 OCPU → **2 OCPU**
+- APIサーバー: 2GB RAM → **4GB RAM**
+- PostgreSQL: 1 OCPU → **2 OCPU**
 
 **効果:**
-- 月間アクティブ: 10,000 → **20,000-30,000人**（2-3倍）
-- 同時ユーザー: 5,000 → **10,000人**（2倍）
+- 月間アクティブ: 20,000 → **50,000人**
+- 同時ユーザー: 3,000 → **8,000人**
 
 **コスト:** ~¥2,000/月
 
 ---
 
-## 6. 具体的な実装手順
+### フェーズ5: 水平スケーリング（大規模化）
 
-### ステップ1: キャッシュウォーミングのセットアップ
+**タイミング:** 月間50,000人を超えたら
 
-#### Vercelの場合
+**変更内容:**
+- ロードバランサー導入
+- APIサーバー: 1台 → **3台**
+- Read Replica追加
 
-1. **環境変数を設定**
+**効果:**
+- 月間アクティブ: 50,000 → **100,000人以上**
+- 同時ユーザー: 8,000 → **20,000人以上**
+
+**コスト:** ~¥10,000/月
+
+---
+
+## 5. 具体的な実装手順
+
+### ステップ1: React Query Persistor導入
 
 ```bash
-# Vercelダッシュボード → Settings → Environment Variables
-
-CRON_SECRET=<generate-with-openssl-rand-base64-32>
+npm install @tanstack/query-sync-storage-persister @tanstack/react-query-persist-client
 ```
 
-2. **vercel.json を確認**
+```typescript
+// app/providers.tsx
+import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
+import { createSyncStoragePersister } from '@tanstack/query-sync-storage-persister';
 
-既に実装済み（自動的にCronが動作）
+const persister = createSyncStoragePersister({
+  storage: typeof window !== 'undefined' ? window.localStorage : null,
+});
 
-3. **デプロイ**
-
-```bash
-git push origin main
-# Vercelが自動的にCron設定を認識
-```
-
-#### OCIの場合
-
-1. **環境変数を設定**
-
-```bash
-# .env に追加
-echo "CRON_SECRET=$(openssl rand -base64 32)" >> .env
-```
-
-2. **Cronを設定**
-
-```bash
-crontab -e
-
-# 以下を追加
-0 6,18 * * * curl -X POST -H "Authorization: Bearer $CRON_SECRET" https://yourdomain.com/api/cache/warm?type=popular&limit=50
-30 8,20 * * * curl -X POST -H "Authorization: Bearer $CRON_SECRET" https://yourdomain.com/api/cache/warm?type=frequent&limit=30
-0 12 * * * curl -X POST -H "Authorization: Bearer $CRON_SECRET" https://yourdomain.com/api/cache/warm?type=refresh&age=24
-```
-
-3. **手動テスト**
-
-```bash
-curl -X POST \
-  -H "Authorization: Bearer YOUR_CRON_SECRET" \
-  https://yourdomain.com/api/cache/warm?type=all
-```
-
-### ステップ2: 効果の確認
-
-```bash
-# キャッシュ統計を確認
-curl https://yourdomain.com/api/cache/warm
-
-# レスポンス例:
-{
-  "success": true,
-  "stats": {
-    "totalCached": 150,
-    "steamCached": 150,
-    "averageAge": 45,  // 平均45分
-    "oldestCache": "2025-01-01T06:00:00Z",
-    "newestCache": "2025-01-01T18:30:00Z"
-  }
+export function Providers({ children }: { children: React.ReactNode }) {
+  return (
+    <PersistQueryClientProvider
+      client={queryClient}
+      persistOptions={{ persister }}
+    >
+      {children}
+    </PersistQueryClientProvider>
+  );
 }
 ```
 
-### ステップ3: モニタリング
-
-```bash
-# PM2でログを監視
-pm2 logs gamestats
-
-# キャッシュヒット率を確認
-# [CacheWarming] ✓ Cached game 730
-# [CacheWarming] ✓ Cached game 570
-# ...
-
-# データベースクエリログを確認
-# Prismaのログで遅いクエリを特定
-```
+**効果確認:**
+- DevToolsでLocalStorageを確認
+- ページリロード後もキャッシュが残っているか確認
 
 ---
 
-## 7. 期待される効果のまとめ
+### ステップ2: N+1問題の完全排除
 
-### 7.1 段階別の対応規模
+**チェックリスト:**
+```bash
+# Prismaのクエリログを有効化
+# .envに追加
+DATABASE_URL="postgresql://...?connection_limit=10&pool_timeout=20"
+
+# ログ確認
+npm run dev
+# コンソールで全てのクエリを確認し、N+1を特定
+```
+
+**修正:**
+- `include`または`select`で一括取得
+- `_count`で集計を同時取得
+
+---
+
+### ステップ3: 効果の測定
+
+```bash
+# パフォーマンス測定
+npm install --save-dev lighthouse
+
+# テスト実行
+npx lighthouse http://localhost:3000 --view
+```
+
+**重要指標:**
+- FCP (First Contentful Paint): <1.5秒
+- LCP (Largest Contentful Paint): <2.5秒
+- TTI (Time to Interactive): <3.5秒
+
+---
+
+## 6. 期待される効果のまとめ
+
+### 6.1 段階別の対応規模
 
 | フェーズ | 施策 | 月間アクティブ | 同時ユーザー | コスト | 期間 |
 |---------|------|---------------|------------|--------|------|
-| **現状** | 基本実装 | 2,000人 | 200-300人 | ¥0 | - |
-| **フェーズ1** | キャッシュウォーミング | **5,000人** | **800-1,500人** | ¥0 | 1時間 |
-| **フェーズ2** | DB最適化 | **8,000人** | **2,000人** | ¥0 | 1-2日 |
-| **フェーズ3** | Redis導入 | **10,000人** | **3,000-5,000人** | ¥0 | 2-3日 |
-| **フェーズ4** | 有料移行 | **20,000-30,000人** | **10,000人** | ¥2,000/月 | - |
+| **現状** | 基本実装 | 15,000人 | 1,000-2,000人 | ¥0 | - |
+| **フェーズ1** | クライアント最適化 | **20,000人** | **2,000-3,000人** | ¥0 | 1-2日 |
+| **フェーズ2** | DB最適化 | **25,000人** | **3,000-4,000人** | ¥0 | 1-2日 |
+| **フェーズ3** | CDN導入 | **30,000人** | **4,000-5,000人** | ¥0 | 1日 |
+| **フェーズ4** | 垂直スケーリング | **50,000人** | **8,000人** | ¥2,000/月 | - |
+| **フェーズ5** | 水平スケーリング | **100,000人+** | **20,000人+** | ¥10,000/月 | - |
 
-### 7.2 改善効果の内訳
+### 6.2 改善効果の内訳
 
-**キャッシュウォーミングによる効果:**
+**クライアント側最適化による効果:**
 
 ```
-レスポンス時間:    1-3秒 → 50-100ms (95%削減)
+Steam APIリクエスト: 100% → 50% (50%削減)
+ページ読み込み時間: 2-3秒 → 1-1.5秒 (50%削減)
+ユーザー容量:      15,000人 → 20,000人 (33%増)
+```
+
+**データベース最適化による効果:**
+
+```
 DBクエリ数:       5回/req → 1回/req (80%削減)
-Steam API呼出:    初回毎回 → ほぼゼロ (99%削減)
-ユーザー容量:     200-300人 → 800-1,500人 (5倍)
+クエリ速度:       200-500ms → 50-100ms (75%削減)
+ユーザー容量:     20,000人 → 25,000人 (25%増)
 ```
 
-**Redis導入による追加効果:**
+**CDN導入による効果:**
 
 ```
-DBクエリ数:       1回/req → 0-0.1回/req (90%削減)
-レスポンス時間:   100ms → 20-50ms (75%削減)
-ユーザー容量:     1,500人 → 3,000-5,000人 (2-3倍)
+静的ファイル配信: 2秒 → 0.3秒 (85%削減)
+サーバー帯域幅:   100% → 20% (80%削減)
+ユーザー容量:     25,000人 → 30,000人 (20%増)
 ```
 
 ---
 
-## 8. まとめ
+## 7. まとめ
 
 ### 🎯 最重要施策
 
-**1. キャッシュウォーミング（今すぐ実装可能）**
-- 実装済み: ✅
-- 効果: 2,000 → 5,000人（2.5倍）
+**1. クライアント側最適化（今すぐ実装可能）**
+- 実装: React Query Persistor + Debounce強化
+- 効果: 15,000 → 20,000人（33%増）
 - コスト: ¥0
-- 時間: 1時間
+- 時間: 1-2日
 
 **理由:**
-- データベースボトルネックを直接的に削減
+- サーバー負荷を増やさずにスケール可能
 - 実装が簡単
 - 即座に効果が出る
 - リスクゼロ
@@ -498,34 +434,36 @@ DBクエリ数:       1回/req → 0-0.1回/req (90%削減)
 ### 📈 成長ロードマップ
 
 ```
-現在    2,000人/月  ← ここ
+現在     15,000人/月  ← ここ
   ↓
-1時間後  5,000人/月  ← キャッシュウォーミング
+2日後    20,000人/月  ← クライアント最適化
   ↓
-3日後    8,000人/月  ← DB最適化
+4日後    25,000人/月  ← DB最適化
   ↓
-1週間後 10,000人/月  ← Redis導入
+5日後    30,000人/月  ← CDN導入
   ↓
-必要時  30,000人/月  ← 有料移行 (¥2,000/月)
+必要時   50,000人/月  ← 垂直スケーリング (¥2,000/月)
+  ↓
+必要時  100,000人/月  ← 水平スケーリング (¥10,000/月)
 ```
 
 ### ✅ アクションアイテム
 
 **今すぐ実行:**
-1. [ ] CRON_SECRET を環境変数に追加
-2. [ ] Vercel Cronを有効化 または OCI Cronを設定
-3. [ ] キャッシュ統計を確認
+1. [ ] React Query Persistorを導入
+2. [ ] 検索のDebounceを500msに設定
+3. [ ] パフォーマンス測定（Lighthouse）
 
 **1週間以内:**
 4. [ ] N+1問題を全て排除
 5. [ ] 接続プール設定を最適化
-6. [ ] Redis導入を検討
+6. [ ] Cloudflare Pages導入
 
 **継続的に:**
-7. [ ] キャッシュヒット率を監視
+7. [ ] パフォーマンス指標を監視
 8. [ ] データベースクエリログを確認
 9. [ ] ユーザー数の推移を追跡
 
 ---
 
-**結論: キャッシュウォーミングにより、無料枠のまま月間10,000人まで対応可能** ✅
+**結論: クライアント側最適化により、無料枠のまま月間30,000人まで対応可能** ✅

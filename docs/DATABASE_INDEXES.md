@@ -104,45 +104,7 @@ const unreadNotifications = await prisma.notification.findMany({
 
 ---
 
-### 5. GameCache モデル
-
-#### `@@index([platform, postsCount])`
-**目的**: プラットフォーム別の人気ゲーム取得の最適化
-
-**クエリ例**:
-```typescript
-const popularSteamGames = await prisma.gameCache.findMany({
-  where: { platform: 'steam' },
-  orderBy: { postsCount: 'desc' },
-  take: 20
-});
-```
-
-**パフォーマンス改善**: トレンドページと人気ゲーム一覧の表示が高速化されます。
-
----
-
-### 6. PriceHistory モデル
-
-#### `@@index([gameId, platform, recordedAt])`
-**目的**: プラットフォーム別価格履歴の取得を最適化
-
-**クエリ例**:
-```typescript
-const priceHistory = await prisma.priceHistory.findMany({
-  where: {
-    gameId: '12345',
-    platform: 'steam'
-  },
-  orderBy: { recordedAt: 'asc' }
-});
-```
-
-**パフォーマンス改善**: 価格履歴グラフの表示が高速化されます。
-
----
-
-### 7. Wishlist モデル
+### 5. Wishlist モデル
 
 #### `@@index([notifyOnSale, lastNotified])`
 **目的**: 価格アラートCronジョブの最適化

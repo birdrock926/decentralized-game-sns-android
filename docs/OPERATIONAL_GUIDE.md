@@ -332,7 +332,6 @@ npx prisma studio
 - Like: いいね
 - Report: 通報
 - Notification: 通知
-- GameCache: ゲーム情報キャッシュ
 
 ### 5.2 データベースのバックアップ
 
@@ -385,30 +384,6 @@ psql $DATABASE_URL < backup_20250101.sql
 ```
 
 ### 5.3 データベースのメンテナンス
-
-#### キャッシュのクリーンアップ
-
-古いGameCacheを削除:
-
-```bash
-npx prisma studio
-# GameCacheテーブルで expiresAt < 現在時刻 のレコードを削除
-```
-
-**または、APIエンドポイントを作成:**
-
-```typescript
-// app/api/admin/cleanup/route.ts
-export async function POST() {
-  const deleted = await prisma.gameCache.deleteMany({
-    where: {
-      expiresAt: { lt: new Date() }
-    }
-  });
-
-  return Response.json({ deleted: deleted.count });
-}
-```
 
 #### 削除済み投稿の完全削除
 
@@ -618,37 +593,7 @@ const posts = await prisma.post.findMany({
 });
 ```
 
-### 8.2 キャッシング戦略
-
-#### Redisの導入 (推奨)
-
-```bash
-# Redisインストール
-brew install redis  # Mac
-sudo apt install redis  # Ubuntu
-
-# 起動
-redis-server
-```
-
-```typescript
-// lib/redis.ts
-import Redis from 'ioredis';
-
-export const redis = new Redis(process.env.REDIS_URL);
-
-// 使用例
-export async function getCachedGame(gameId: string) {
-  const cached = await redis.get(`game:${gameId}`);
-  if (cached) return JSON.parse(cached);
-
-  const game = await fetchGameFromAPI(gameId);
-  await redis.set(`game:${gameId}`, JSON.stringify(game), 'EX', 300);
-  return game;
-}
-```
-
-### 8.3 画像最適化
+### 8.2 画像最適化
 
 **Next.js Imageの活用:**
 
@@ -669,7 +614,7 @@ import Image from 'next/image';
 - Vercel は自動的にCDNを使用
 - 独自ドメインの場合、CloudflareやAWSCloudFrontを検討
 
-### 8.4 フロントエンド最適化
+### 8.3 フロントエンド最適化
 
 #### コード分割
 
