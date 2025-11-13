@@ -3,8 +3,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { ThumbsUp, ThumbsDown, Clock, MessageSquare } from 'lucide-react';
 import Card from '@/components/ui/Card';
-import { SteamReview } from '@/lib/steam-client';
-import apiClient from '@/lib/api-client';
+import { SteamClient, SteamReview } from '@/lib/steam-client';
 
 interface SteamReviewsProps {
   gameId: string;
@@ -29,7 +28,7 @@ export default function SteamReviews({ gameId, platform }: SteamReviewsProps) {
 
   // ブラウザの言語を取得
   const getLanguage = (): string => {
-    if (typeof window === 'undefined') return 'ja';
+    if (typeof window === 'undefined') return 'japanese';
 
     const browserLang = navigator.language || 'ja';
     // Steam APIの言語コードに変換（例: ja-JP -> japanese, en-US -> english）
@@ -62,15 +61,14 @@ export default function SteamReviews({ gameId, platform }: SteamReviewsProps) {
     try {
       setLoading(true);
       const language = getLanguage();
-      const response = await apiClient.get(`/api/games/steam/${gameId}/reviews`, {
-        params: { count, language },
-      });
-      setReviews(response.data);
+      // クライアント側から直接Steam APIを呼び出し
+      const reviewsData = await SteamClient.getTopReviews(gameId, count, language);
+      setReviews(reviewsData);
 
       // 取得したレビュー数が要求数より少ない場合、これ以上ないと判断
       setHasMoreReviews({
-        positive: response.data.positive.length >= count,
-        negative: response.data.negative.length >= count,
+        positive: reviewsData.positive.length >= count,
+        negative: reviewsData.negative.length >= count,
       });
     } catch (error) {
       console.error('Error fetching Steam reviews:', error);
@@ -88,19 +86,18 @@ export default function SteamReviews({ gameId, platform }: SteamReviewsProps) {
       const currentCount = reviews[type].length;
       const newCount = currentCount + 5; // 5件ずつ追加で読み込み
 
-      const response = await apiClient.get(`/api/games/steam/${gameId}/reviews`, {
-        params: { count: newCount, language },
-      });
+      // クライアント側から直接Steam APIを呼び出し
+      const reviewsData = await SteamClient.getTopReviews(gameId, newCount, language);
 
       setReviews((prev) => ({
         ...prev,
-        [type]: response.data[type],
+        [type]: reviewsData[type],
       }));
 
       // 取得したレビュー数が要求数より少ない場合、これ以上ないと判断
       setHasMoreReviews((prev) => ({
         ...prev,
-        [type]: response.data[type].length >= newCount,
+        [type]: reviewsData[type].length >= newCount,
       }));
     } catch (error) {
       console.error(`Error loading more ${type} reviews:`, error);
@@ -271,7 +268,7 @@ export default function SteamReviews({ gameId, platform }: SteamReviewsProps) {
       )}
 
       <div className="text-center text-sm text-gray-500 mt-6">
-        <p>これらのレビューはSteam ストアから取得されています</p>
+        <p>これらのレビューはSteam ストアから直接取得されています</p>
         <p className="text-xs mt-1">お使いの言語設定に基づいてフィルタリングされています</p>
       </div>
     </div>
