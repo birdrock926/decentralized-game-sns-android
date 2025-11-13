@@ -4,7 +4,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { ThumbsUp, ThumbsDown, Clock, MessageSquare } from 'lucide-react';
 import Card from '@/components/ui/Card';
 import { SteamReview } from '@/lib/steam-client';
-import axios from 'axios';
+import apiClient from '@/lib/api-client';
 
 interface SteamReviewsProps {
   gameId: string;
@@ -62,7 +62,7 @@ export default function SteamReviews({ gameId, platform }: SteamReviewsProps) {
     try {
       setLoading(true);
       const language = getLanguage();
-      const response = await axios.get(`/api/games/steam/${gameId}/reviews`, {
+      const response = await apiClient.get(`/api/games/steam/${gameId}/reviews`, {
         params: { count, language },
       });
       setReviews(response.data);
@@ -88,7 +88,7 @@ export default function SteamReviews({ gameId, platform }: SteamReviewsProps) {
       const currentCount = reviews[type].length;
       const newCount = currentCount + 5; // 5件ずつ追加で読み込み
 
-      const response = await axios.get(`/api/games/steam/${gameId}/reviews`, {
+      const response = await apiClient.get(`/api/games/steam/${gameId}/reviews`, {
         params: { count: newCount, language },
       });
 

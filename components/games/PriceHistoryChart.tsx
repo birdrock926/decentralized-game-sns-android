@@ -14,7 +14,7 @@ import {
   Filler,
 } from 'chart.js';
 import { useQuery } from '@tanstack/react-query';
-import axios from 'axios';
+import apiClient from '@/lib/api-client';
 import Card from '@/components/ui/Card';
 import Loading from '@/components/ui/Loading';
 import { TrendingDown } from 'lucide-react';
@@ -60,7 +60,7 @@ export default function PriceHistoryChart({
   const { data: priceHistory, isLoading } = useQuery<PriceRecord[]>({
     queryKey: ['price-history', gameId, platform, days],
     queryFn: async () => {
-      const response = await axios.get(
+      const response = await apiClient.get(
         `/api/games/${platform}/${gameId}/price-history?days=${days}`
       );
       return response.data;
@@ -70,7 +70,7 @@ export default function PriceHistoryChart({
   // 価格を記録（初回アクセス時のみ）
   useEffect(() => {
     if (currentPrice) {
-      axios.post(`/api/games/${platform}/${gameId}/record-price`).catch((err) => {
+      apiClient.post(`/api/games/${platform}/${gameId}/record-price`).catch((err) => {
         console.error('Failed to record price:', err);
       });
     }

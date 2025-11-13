@@ -4,7 +4,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import axios from 'axios';
+import apiClient from '@/lib/api-client';
 import toast from 'react-hot-toast';
 import { useRouter } from 'next/navigation';
 import Modal from '@/components/ui/Modal';
@@ -52,7 +52,7 @@ export default function EditProfileModal({ isOpen, onClose, user }: EditProfileM
 
   const updateProfileMutation = useMutation({
     mutationFn: async (data: ProfileFormData) => {
-      const response = await axios.patch(`/api/users/${user.id}`, data);
+      const response = await apiClient.patch(`/api/users/${user.id}`, data);
       return response.data;
     },
     onSuccess: () => {

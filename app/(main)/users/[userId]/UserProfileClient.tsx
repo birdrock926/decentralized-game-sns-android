@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import axios from 'axios';
+import apiClient from '@/lib/api-client';
 import toast from 'react-hot-toast';
 import Image from 'next/image';
 import { Calendar, MapPin, Link as LinkIcon, Edit } from 'lucide-react';
@@ -68,9 +68,9 @@ export default function UserProfileClient({
   const followMutation = useMutation({
     mutationFn: async () => {
       if (user.isFollowing) {
-        await axios.delete(`/api/users/${user.id}/follow`);
+        await apiClient.delete(`/api/users/${user.id}/follow`);
       } else {
-        await axios.post(`/api/users/${user.id}/follow`);
+        await apiClient.post(`/api/users/${user.id}/follow`);
       }
     },
     onSuccess: () => {

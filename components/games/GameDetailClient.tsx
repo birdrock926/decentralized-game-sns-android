@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useSession } from 'next-auth/react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import axios from 'axios';
+import apiClient from '@/lib/api-client';
 import Image from 'next/image';
 import { Users, TrendingUp, Calendar, DollarSign, Star, ExternalLink, ThumbsUp, ThumbsDown, Heart } from 'lucide-react';
 import Card from '@/components/ui/Card';
@@ -36,7 +36,7 @@ export default function GameDetailClient({ game }: GameDetailClientProps) {
       const params = new URLSearchParams();
       params.append('gameId', game.id);
       params.append('platform', game.platform);
-      const response = await axios.get(`/api/posts?${params.toString()}`);
+      const response = await apiClient.get(`/api/posts?${params.toString()}`);
       return response.data;
     },
   });
@@ -45,7 +45,7 @@ export default function GameDetailClient({ game }: GameDetailClientProps) {
   const { data: wishlistItems } = useQuery<any[]>({
     queryKey: ['wishlist'],
     queryFn: async () => {
-      const response = await axios.get('/api/wishlist');
+      const response = await apiClient.get('/api/wishlist');
       return response.data;
     },
     enabled: !!session?.user && session.user.isPremium,
@@ -58,7 +58,7 @@ export default function GameDetailClient({ game }: GameDetailClientProps) {
   // ウィッシュリスト追加mutation
   const addToWishlistMutation = useMutation({
     mutationFn: async () => {
-      await axios.post('/api/wishlist', {
+      await apiClient.post('/api/wishlist', {
         gameId: game.id,
         gameName: game.name,
         gameImage: game.image,

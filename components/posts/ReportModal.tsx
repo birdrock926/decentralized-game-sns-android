@@ -4,7 +4,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useMutation } from '@tanstack/react-query';
-import axios from 'axios';
+import apiClient from '@/lib/api-client';
 import toast from 'react-hot-toast';
 import Modal from '@/components/ui/Modal';
 import Button from '@/components/ui/Button';
@@ -42,7 +42,7 @@ export default function ReportModal({ postId, isOpen, onClose }: ReportModalProp
 
   const reportMutation = useMutation({
     mutationFn: async (data: ReportFormData) => {
-      const response = await axios.post(`/api/posts/${postId}/report`, data);
+      const response = await apiClient.post(`/api/posts/${postId}/report`, data);
       return response.data;
     },
     onSuccess: () => {

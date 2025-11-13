@@ -9,7 +9,7 @@ import Button from '@/components/ui/Button';
 import { motion, AnimatePresence } from 'framer-motion';
 import NotificationPanel from './NotificationPanel';
 import { useQuery } from '@tanstack/react-query';
-import axios from 'axios';
+import apiClient from '@/lib/api-client';
 import { useTranslation } from '@/lib/i18n';
 
 interface Notification {
@@ -27,7 +27,7 @@ export default function Header() {
   const { data: notifications } = useQuery<Notification[]>({
     queryKey: ['notifications'],
     queryFn: async () => {
-      const response = await axios.get('/api/notifications');
+      const response = await apiClient.get('/api/notifications');
       return response.data;
     },
     enabled: !!session,

@@ -7,7 +7,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useMutation } from '@tanstack/react-query';
-import axios from 'axios';
+import apiClient from '@/lib/api-client';
 import toast from 'react-hot-toast';
 import { Bell, Send } from 'lucide-react';
 import Card from '@/components/ui/Card';
@@ -46,7 +46,7 @@ export default function AdminNotificationsPage() {
 
   const sendNotificationMutation = useMutation({
     mutationFn: async (data: NotificationFormData) => {
-      const response = await axios.post('/api/admin/notifications', data);
+      const response = await apiClient.post('/api/admin/notifications', data);
       return response.data;
     },
     onSuccess: () => {

@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import axios from 'axios';
+import apiClient from '@/lib/api-client';
 import toast from 'react-hot-toast';
 import { Heart, Flag, Share2, Star, MoreVertical, Trash2, Crown } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
@@ -62,7 +62,7 @@ export default function PostCard({ post }: PostCardProps) {
 
   const likeMutation = useMutation({
     mutationFn: async () => {
-      const response = await axios.post(`/api/posts/${post.id}/like`);
+      const response = await apiClient.post(`/api/posts/${post.id}/like`);
       return response.data;
     },
     onMutate: async () => {
@@ -78,7 +78,7 @@ export default function PostCard({ post }: PostCardProps) {
 
   const deleteMutation = useMutation({
     mutationFn: async () => {
-      await axios.delete(`/api/posts/${post.id}`);
+      await apiClient.delete(`/api/posts/${post.id}`);
     },
     onSuccess: () => {
       toast.success('投稿を削除しました');

@@ -4,7 +4,7 @@ import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import axios from 'axios';
+import apiClient from '@/lib/api-client';
 import { toast } from 'react-hot-toast';
 import { PenTool, Upload, Image as ImageIcon, Eye, Save, X } from 'lucide-react';
 import Image from 'next/image';
@@ -75,7 +75,7 @@ export default function NewArticlePage() {
       const formData = new FormData();
       formData.append('file', file);
 
-      const response = await axios.post('/api/upload/image', formData, {
+      const response = await apiClient.post('/api/upload/image', formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
 
@@ -108,7 +108,7 @@ export default function NewArticlePage() {
 
   const createArticleMutation = useMutation({
     mutationFn: async (data: any) => {
-      const response = await axios.post('/api/articles', data);
+      const response = await apiClient.post('/api/articles', data);
       return response.data;
     },
     onSuccess: (data) => {

@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import axios from 'axios';
+import apiClient from '@/lib/api-client';
 import PostCard from './PostCard';
 import Loading from '@/components/ui/Loading';
 import Card from '@/components/ui/Card';
@@ -43,7 +43,7 @@ export default function PostsList({ gameId, platform, userId }: PostsListProps) 
       if (platform) params.append('platform', platform);
       if (userId) params.append('userId', userId);
 
-      const response = await axios.get(`/api/posts?${params.toString()}`);
+      const response = await apiClient.get(`/api/posts?${params.toString()}`);
       return response.data;
     },
   });

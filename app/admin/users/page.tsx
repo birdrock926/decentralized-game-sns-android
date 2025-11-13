@@ -4,7 +4,7 @@ import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import axios from 'axios';
+import apiClient from '@/lib/api-client';
 import toast from 'react-hot-toast';
 import { Users, Ban, CheckCircle, Search } from 'lucide-react';
 import Card from '@/components/ui/Card';
@@ -44,7 +44,7 @@ export default function AdminUsersPage() {
   const { data: users, isLoading } = useQuery<User[]>({
     queryKey: ['admin-users', searchQuery],
     queryFn: async () => {
-      const response = await axios.get(`/api/admin/users?q=${searchQuery}`);
+      const response = await apiClient.get(`/api/admin/users?q=${searchQuery}`);
       return response.data;
     },
     enabled: session?.user?.role === 'ADMIN',
@@ -52,7 +52,7 @@ export default function AdminUsersPage() {
 
   const banUserMutation = useMutation({
     mutationFn: async ({ userId, reason }: { userId: string; reason: string }) => {
-      await axios.post(`/api/admin/users/${userId}/ban`, { reason });
+      await apiClient.post(`/api/admin/users/${userId}/ban`, { reason });
     },
     onSuccess: () => {
       toast.success('ユーザーをBANしました');
@@ -65,7 +65,7 @@ export default function AdminUsersPage() {
 
   const unbanUserMutation = useMutation({
     mutationFn: async (userId: string) => {
-      await axios.post(`/api/admin/users/${userId}/unban`);
+      await apiClient.post(`/api/admin/users/${userId}/unban`);
     },
     onSuccess: () => {
       toast.success('BANを解除しました');

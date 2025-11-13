@@ -3,7 +3,7 @@
 import { motion } from 'framer-motion';
 import { Bell, Check, X } from 'lucide-react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import axios from 'axios';
+import apiClient from '@/lib/api-client';
 import { formatDistanceToNow } from 'date-fns';
 import { ja } from 'date-fns/locale';
 import Loading from '@/components/ui/Loading';
@@ -28,14 +28,14 @@ export default function NotificationPanel({ onClose }: NotificationPanelProps) {
   const { data: notifications, isLoading } = useQuery<Notification[]>({
     queryKey: ['notifications'],
     queryFn: async () => {
-      const response = await axios.get('/api/notifications');
+      const response = await apiClient.get('/api/notifications');
       return response.data;
     },
   });
 
   const markAsReadMutation = useMutation({
     mutationFn: async (notificationId: string) => {
-      await axios.post(`/api/notifications/${notificationId}/read`);
+      await apiClient.post(`/api/notifications/${notificationId}/read`);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['notifications'] });
@@ -44,7 +44,7 @@ export default function NotificationPanel({ onClose }: NotificationPanelProps) {
 
   const markAllAsReadMutation = useMutation({
     mutationFn: async () => {
-      await axios.post('/api/notifications/read-all');
+      await apiClient.post('/api/notifications/read-all');
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['notifications'] });

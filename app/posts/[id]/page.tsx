@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import axios from 'axios';
+import apiClient from '@/lib/api-client';
 import PostCard from '@/components/posts/PostCard';
 import Loading from '@/components/ui/Loading';
 import Card from '@/components/ui/Card';
@@ -10,7 +10,7 @@ export default function PostDetailPage({ params }: { params: { id: string } }) {
   const { data: post, isLoading } = useQuery({
     queryKey: ['post', params.id],
     queryFn: async () => {
-      const response = await axios.get(`/api/posts/${params.id}`);
+      const response = await apiClient.get(`/api/posts/${params.id}`);
       return response.data;
     },
   });

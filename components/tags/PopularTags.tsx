@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import axios from 'axios';
+import apiClient from '@/lib/api-client';
 import Link from 'next/link';
 import { Hash } from 'lucide-react';
 
@@ -20,7 +20,7 @@ export default function PopularTags({ limit = 20 }: PopularTagsProps) {
   const { data: tags, isLoading } = useQuery<Tag[]>({
     queryKey: ['tags', 'popular', limit],
     queryFn: async () => {
-      const response = await axios.get(`/api/tags?sortBy=popular&limit=${limit}`);
+      const response = await apiClient.get(`/api/tags?sortBy=popular&limit=${limit}`);
       return response.data;
     },
     staleTime: 5 * 60 * 1000, // 5 minutes

@@ -5,7 +5,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import axios from 'axios';
+import apiClient from '@/lib/api-client';
 import toast from 'react-hot-toast';
 import { useSession } from 'next-auth/react';
 import Modal from '@/components/ui/Modal';
@@ -58,7 +58,7 @@ export default function CreatePostModal({ game, isOpen, onClose }: CreatePostMod
 
   const createPostMutation = useMutation({
     mutationFn: async (data: PostFormData) => {
-      const response = await axios.post('/api/posts', {
+      const response = await apiClient.post('/api/posts', {
         ...data,
         gameId: game.id,
         gameName: game.name,

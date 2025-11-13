@@ -4,7 +4,7 @@ import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import axios from 'axios';
+import apiClient from '@/lib/api-client';
 import toast from 'react-hot-toast';
 import { Flag, Check, X, Eye } from 'lucide-react';
 import Card from '@/components/ui/Card';
@@ -49,7 +49,7 @@ export default function AdminReportsPage() {
   const { data: reports, isLoading } = useQuery<Report[]>({
     queryKey: ['admin-reports'],
     queryFn: async () => {
-      const response = await axios.get('/api/admin/reports');
+      const response = await apiClient.get('/api/admin/reports');
       return response.data;
     },
     enabled: session?.user?.role === 'ADMIN',
@@ -57,7 +57,7 @@ export default function AdminReportsPage() {
 
   const updateReportMutation = useMutation({
     mutationFn: async ({ reportId, status, resolution }: { reportId: string; status: string; resolution?: string }) => {
-      await axios.patch(`/api/admin/reports/${reportId}`, { status, resolution });
+      await apiClient.patch(`/api/admin/reports/${reportId}`, { status, resolution });
     },
     onSuccess: () => {
       toast.success('通報を更新しました');
@@ -70,7 +70,7 @@ export default function AdminReportsPage() {
 
   const deletePostMutation = useMutation({
     mutationFn: async (postId: string) => {
-      await axios.delete(`/api/posts/${postId}`);
+      await apiClient.delete(`/api/posts/${postId}`);
     },
     onSuccess: () => {
       toast.success('投稿を削除しました');

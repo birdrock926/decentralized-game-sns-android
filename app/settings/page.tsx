@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Settings as SettingsIcon, Bell, User, Lock, Trash2, LogOut, Shield, Info, Languages, Crown, Palette, EyeOff } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import axios from 'axios';
+import apiClient from '@/lib/api-client';
 import toast from 'react-hot-toast';
 import Card from '@/components/ui/Card';
 import Loading from '@/components/ui/Loading';
@@ -37,7 +37,7 @@ export default function SettingsPage() {
 
   const updateProfileMutation = useMutation({
     mutationFn: async (data: { name: string }) => {
-      await axios.patch('/api/user/profile', data);
+      await apiClient.patch('/api/user/profile', data);
     },
     onSuccess: () => {
       toast.success('プロフィールを更新しました');
@@ -50,7 +50,7 @@ export default function SettingsPage() {
 
   const updatePremiumSettingsMutation = useMutation({
     mutationFn: async (data: { reviewColor?: string; hideAds?: boolean }) => {
-      await axios.patch('/api/user/premium-settings', data);
+      await apiClient.patch('/api/user/premium-settings', data);
     },
     onSuccess: () => {
       toast.success('プレミアム設定を更新しました');
@@ -65,7 +65,7 @@ export default function SettingsPage() {
 
   const deleteAccountMutation = useMutation({
     mutationFn: async () => {
-      await axios.delete('/api/user/account');
+      await apiClient.delete('/api/user/account');
     },
     onSuccess: () => {
       toast.success('アカウントを削除しました');

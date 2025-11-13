@@ -2,7 +2,7 @@
 
 import { useSession } from 'next-auth/react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import axios from 'axios';
+import apiClient from '@/lib/api-client';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Star, Trash2, TrendingDown, TrendingUp, Crown, Lock } from 'lucide-react';
@@ -32,7 +32,7 @@ export default function WishlistPage() {
   const { data: wishlistItems, isLoading } = useQuery<WishlistItem[]>({
     queryKey: ['wishlist'],
     queryFn: async () => {
-      const response = await axios.get('/api/wishlist');
+      const response = await apiClient.get('/api/wishlist');
       return response.data;
     },
     enabled: !!session?.user,
@@ -40,7 +40,7 @@ export default function WishlistPage() {
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
-      await axios.delete(`/api/wishlist/${id}`);
+      await apiClient.delete(`/api/wishlist/${id}`);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['wishlist'] });
