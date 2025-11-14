@@ -276,7 +276,7 @@ export class SteamClient {
         releaseDate: data.release_date?.date,
         developer: data.developers?.[0],
         publisher: data.publishers?.[0],
-        genres: data.genres?.map((g) => g.description),
+        genres: Array.isArray(data.genres) ? data.genres.map((g) => g.description) : [],
         storeUrl: `https://store.steampowered.com/app/${appId}`,
         reviews: reviews || undefined,
       };

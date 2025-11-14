@@ -112,7 +112,7 @@ export default function GameDetailClient({ game }: GameDetailClientProps) {
                     <Badge variant={game.platform === 'steam' ? 'primary' : 'secondary'}>
                       {game.platform.toUpperCase()}
                     </Badge>
-                    {game.genres?.map((genre) => (
+                    {Array.isArray(game.genres) && game.genres.map((genre) => (
                       <Badge key={genre} variant="secondary">
                         {genre}
                       </Badge>
