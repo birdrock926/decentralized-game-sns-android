@@ -3,130 +3,38 @@ import { prisma } from '@/lib/prisma';
 
 export const dynamic = 'force-dynamic';
 
-// Popular Steam games list (100+ games to check)
-const POPULAR_GAME_IDS = [
-  // Top multiplayer games
-  '730',     // CS2
-  '570',     // Dota 2
-  '440',     // TF2
-  '578080',  // PUBG
-  '1172470', // Apex Legends
-  '252490',  // Rust
-  '359550',  // Rainbow Six Siege
-  '107410',  // Arma 3
-  '221100',  // DayZ
-  '413150',  // Stardew Valley
-  '1938090', // Call of Duty
-  '2357570', // Helldivers 2
-  '2519060', // Smite 2
-  '394360',  // Hearts of Iron IV
-  '304930',  // Unturned
-  '251570',  // 7 Days to Die
-  '346110',  // ARK: Survival Evolved
+/**
+ * Fetch popular games from Steam Spy API
+ * Returns list of game IDs from games that are currently popular
+ */
+async function fetchPopularGameIds(): Promise<string[]> {
+  try {
+    // Steam Spy APIから過去2週間の人気ゲームTop 100を取得
+    const response = await fetch('https://steamspy.com/api.php?request=top100in2weeks', {
+      next: { revalidate: 0 },
+    });
 
-  // Popular single-player / story games
-  '1245620', // Elden Ring
-  '271590',  // GTA V
-  '1086940', // Baldur's Gate 3
-  '1966720', // Starfield
-  '2358720', // Black Myth: Wukong
-  '1174180', // Red Dead Redemption 2
-  '292030',  // The Witcher 3
-  '489830',  // The Elder Scrolls V: Skyrim SE
-  '22380',   // Fallout 3
-  '22370',   // Fallout 4
-  '203160',  // Tomb Raider
-  '400',     // Portal
-  '620',     // Portal 2
-  '1888930', // Metaphor: ReFantazio
-  '2050650', // Persona 3 Reload
-  '1293830', // Forza Horizon 4
-  '1551360', // Forza Horizon 5
+    if (!response.ok) {
+      console.error('Steam Spy API request failed:', response.status);
+      return [];
+    }
 
-  // Survival / Crafting
-  '1623730', // Palworld
-  '304050',  // Dead by Daylight
-  '1259420', // Lethal Company
-  '230410',  // Warframe
-  '427520',  // Factorio
-  '892970',  // Valheim
-  '1203220', // Naraka: Bladepoint
-  '1942280', // Soulmask
+    const data = await response.json();
 
-  // Horror
-  '2933210', // Phasmophobia
-  '2602970', // Resident Evil 4
-  '418370',  // Resident Evil 7
-  '952060',  // Resident Evil 2
-  '221910',  // The Forest
-  '1326470', // Sons of the Forest
+    // Steam Spyのレスポンスはオブジェクト形式: { "appid": { data }, ... }
+    const gameIds = Object.keys(data).filter((id) => {
+      const game = data[id];
+      // 有効なゲームのみフィルター（データが存在し、名前がある）
+      return game && game.name && id !== '0';
+    });
 
-  // FPS / Shooter
-  '1716740', // Titanfall 2
-  '70',      // Half-Life
-  '220',     // Half-Life 2
-  '240',     // CS:Source
-  '1774580', // Unturned
-  '1938090', // Call of Duty: Modern Warfare II
-  '2519060', // Delta Force
-
-  // RPG / JRPG
-  '1817070', // Marvel Rivals
-  '1675200', // Persona 5 Royal
-  '1426210', // It Takes Two
-  '1237970', // Titanfall 2
-  '2369390', // Zenless Zone Zero
-  '1690020', // STAR WARS Jedi: Survivor
-  '1938010', // Hogwarts Legacy
-
-  // Strategy
-  '1158310', // Crusader Kings III
-  '255710',  // Cities: Skylines
-  '281990',  // Stellaris
-  '236850',  // Europa Universalis IV
-
-  // Indie favorites
-  '367520',  // Hollow Knight
-  '646570',  // Slay the Spire
-  '105600',  // Terraria
-  '524220',  // NieR:Automata
-  '1817230', // Hades II
-  '1091500', // Cyberpunk 2077
-  '1938090', // Call of Duty: MW2
-
-  // Racing
-  '1551360', // Forza Horizon 5
-  '2195250', // EA SPORTS F1 24
-  '805550',  // Assetto Corsa Competizione
-
-  // Fighting
-  '1778820', // Street Fighter 6
-  '1384160', // TEKKEN 8
-  '1456840', // Guilty Gear -Strive-
-
-  // Sports
-  '2195250', // EA SPORTS FC 25
-  '2456740', // NBA 2K25
-
-  // Battle Royale / Extraction
-  '1966720', // Escape from Tarkov (placeholder)
-  '1938090', // Warzone
-  '1517290', // Battlefield 2042
-
-  // MOBA
-  '570',     // Dota 2
-
-  // Simulation
-  '648800',  // Raft
-  '223750',  // DCS World
-  '548430',  // Deep Rock Galactic
-
-  // New releases / trending
-  '2668080', // Once Human
-  '2050650', // Persona 3 Reload
-  '2679460', // Content Warning
-  '2050650', // Persona 3 Reload
-];
+    console.log(`Fetched ${gameIds.length} popular games from Steam Spy`);
+    return gameIds;
+  } catch (error) {
+    console.error('Error fetching from Steam Spy:', error);
+    return [];
+  }
+}
 
 /**
  * Fetch player count from Steam API
@@ -188,7 +96,19 @@ export async function POST(request: NextRequest) {
 
     console.log('Starting trending games update...');
 
-    // Fetch player counts for all games in parallel (with batching to avoid rate limits)
+    // Step 1: Fetch popular game IDs from Steam Spy
+    const popularGameIds = await fetchPopularGameIds();
+
+    if (popularGameIds.length === 0) {
+      return NextResponse.json(
+        { error: 'Failed to fetch popular games from Steam Spy' },
+        { status: 500 }
+      );
+    }
+
+    console.log(`Checking player counts for ${popularGameIds.length} games...`);
+
+    // Step 2: Fetch player counts for all games in batches
     const batchSize = 10;
     const gamesWithPlayerCount: Array<{
       gameId: string;
@@ -198,8 +118,8 @@ export async function POST(request: NextRequest) {
     }> = [];
 
     // Process in batches
-    for (let i = 0; i < POPULAR_GAME_IDS.length; i += batchSize) {
-      const batch = POPULAR_GAME_IDS.slice(i, i + batchSize);
+    for (let i = 0; i < popularGameIds.length; i += batchSize) {
+      const batch = popularGameIds.slice(i, i + batchSize);
       const results = await Promise.all(
         batch.map(async (gameId) => {
           const [playerCount, gameInfo] = await Promise.all([
@@ -219,8 +139,8 @@ export async function POST(request: NextRequest) {
       gamesWithPlayerCount.push(...results);
 
       // Small delay between batches to be respectful to Steam API
-      if (i + batchSize < POPULAR_GAME_IDS.length) {
-        await new Promise(resolve => setTimeout(resolve, 1000));
+      if (i + batchSize < popularGameIds.length) {
+        await new Promise((resolve) => setTimeout(resolve, 1000));
       }
     }
 
