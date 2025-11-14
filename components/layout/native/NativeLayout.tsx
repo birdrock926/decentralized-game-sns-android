@@ -23,6 +23,13 @@ export default function NativeLayout({ children }: NativeLayoutProps) {
         {children}
       </main>
 
+      {/* Steam商標表記（Native版） */}
+      <div className="fixed bottom-16 left-0 right-0 bg-dark-900/95 backdrop-blur-sm border-t border-dark-700 px-4 py-2">
+        <p className="text-center text-[10px] text-gray-600 leading-tight">
+          Steam及びSteamロゴは、Valve Corporationの商標です。当サービスはValveと提携していません。
+        </p>
+      </div>
+
       <NativeBottomNav />
     </div>
   );

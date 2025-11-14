@@ -1,6 +1,7 @@
 'use client';
 
 import Header from '../Header';
+import Footer from '../Footer';
 
 interface WebLayoutProps {
   children: React.ReactNode;
@@ -14,11 +15,12 @@ interface WebLayoutProps {
  */
 export default function WebLayout({ children }: WebLayoutProps) {
   return (
-    <>
+    <div className="flex flex-col min-h-screen">
       <Header />
-      <main className="min-h-screen">
+      <main className="flex-1">
         {children}
       </main>
-    </>
+      <Footer />
+    </div>
   );
 }

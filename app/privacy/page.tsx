@@ -160,6 +160,19 @@ export default function PrivacyPage() {
               </p>
             </section>
 
+            <section className="mb-8">
+              <h2 className="text-2xl font-bold mb-4">14. 商標について</h2>
+              <p className="text-gray-300 mb-4">
+                Steam及びSteamロゴは、米国およびその他の国におけるValve Corporationの商標または登録商標です。
+              </p>
+              <p className="text-gray-300 mb-4">
+                Steam and the Steam logo are trademarks and/or registered trademarks of Valve Corporation in the U.S. and/or other countries.
+              </p>
+              <p className="text-gray-300">
+                当サービスはValve Corporation及びSteamと提携・承認・スポンサーではありません。
+              </p>
+            </section>
+
             <div className="mt-12 pt-8 border-t border-dark-700">
               <p className="text-gray-400 text-center">以上</p>
             </div>

@@ -81,6 +81,19 @@ export default function Footer() {
           <p className="text-center text-sm text-gray-500">
             © {new Date().getFullYear()} GameStats. All rights reserved.
           </p>
+
+          {/* Steam商標表記 */}
+          <div className="mt-4 text-center text-xs text-gray-600">
+            <p className="mb-1">
+              Steam及びSteamロゴは、米国およびその他の国におけるValve Corporationの商標または登録商標です。
+            </p>
+            <p>
+              Steam and the Steam logo are trademarks and/or registered trademarks of Valve Corporation in the U.S. and/or other countries.
+            </p>
+            <p className="mt-1">
+              当サービスはValve Corporation及びSteamと提携・承認・スポンサーではありません。
+            </p>
+          </div>
         </div>
       </div>
     </footer>
