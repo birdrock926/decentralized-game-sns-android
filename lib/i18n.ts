@@ -6,6 +6,7 @@ export type Language = 'ja' | 'en' | 'ko' | 'zh-CN' | 'zh-TW' | 'fr' | 'de' | 'e
 export const translations = {
   ja: {
     // Header
+    'nav.home': 'ホーム',
     'nav.games': 'ゲーム検索',
     'nav.posts': '投稿',
     'nav.trending': 'トレンド',
@@ -214,6 +215,7 @@ export const translations = {
   },
   en: {
     // Header
+    'nav.home': 'Home',
     'nav.games': 'Browse Games',
     'nav.posts': 'Posts',
     'nav.trending': 'Trending',
@@ -422,6 +424,7 @@ export const translations = {
   },
   ko: {
     // Header
+    'nav.home': '홈',
     'nav.games': '게임 검색',
     'nav.posts': '게시물',
     'nav.trending': '트렌드',
@@ -472,6 +475,8 @@ export const translations = {
   },
   'zh-CN': {
     // Header
+    'nav.home': '主页',
+    // Header
     'nav.games': '游戏搜索',
     'nav.posts': '帖子',
     'nav.trending': '热门',
@@ -521,6 +526,8 @@ export const translations = {
     'footer.contact': '联系我们',
   },
   'zh-TW': {
+    // Header
+    'nav.home': '首頁',
     // Header
     'nav.games': '遊戲搜尋',
     'nav.posts': '貼文',

@@ -25,18 +25,22 @@ echo 🔄 Temporarily hiding dynamic route pages
 if exist ".dynamic-routes-backup" rmdir /s /q ".dynamic-routes-backup"
 mkdir ".dynamic-routes-backup" >nul 2>&1
 
-REM 動的ルート（[id]等）を探して移動
+REM 動的ルート（[id]等）を探して移動（ゲーム詳細ページは除外）
 for /r "app" %%f in (*page.tsx) do (
     set "filepath=%%f"
     echo !filepath! | findstr /C:"[" >nul
     if not errorlevel 1 (
-        REM パスに[が含まれる場合（動的ルート）
-        set "relpath=!filepath:%CD%\=!"
-        set "relpath=!relpath:app\=!"
-        set "backuppath=.dynamic-routes-backup\!relpath!"
-        for %%d in ("!backuppath!") do (
-            mkdir "%%~dpd" >nul 2>&1
-            move "!filepath!" "!backuppath!" >nul 2>&1
+        REM ゲーム詳細ページは静的生成するため除外しない
+        echo !filepath! | findstr /C:"games\\[platform]\\[id]" >nul
+        if errorlevel 1 (
+            REM パスに[が含まれる場合（動的ルート）
+            set "relpath=!filepath:%CD%\=!"
+            set "relpath=!relpath:app\=!"
+            set "backuppath=.dynamic-routes-backup\!relpath!"
+            for %%d in ("!backuppath!") do (
+                mkdir "%%~dpd" >nul 2>&1
+                move "!filepath!" "!backuppath!" >nul 2>&1
+            )
         )
     )
 )
