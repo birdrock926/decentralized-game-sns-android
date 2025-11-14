@@ -6,7 +6,7 @@ import LayoutClient from "@/components/layout/LayoutClient";
 
 export const metadata: Metadata = {
   title: "GameStats - ゲーム統計＆ソーシャルプラットフォーム",
-  description: "Steam、Itch.ioのゲーム同接数、統計情報を検索し、ゲームの推薦を共有できるソーシャルプラットフォーム",
+  description: "Steamのゲーム同接数、統計情報を検索し、ゲームの推薦を共有できるソーシャルプラットフォーム",
 };
 
 export default function RootLayout({

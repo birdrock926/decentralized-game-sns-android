@@ -27,7 +27,7 @@ export default function AboutPage() {
 
             <div className="prose prose-invert max-w-none">
               <p className="text-gray-300 mb-4">
-                GameStatsは、Steam、Itch.ioのゲーム同接数をリアルタイムで検索し、
+                GameStatsは、Steamのゲーム同接数をリアルタイムで検索し、
                 ゲームの推薦を共有できるソーシャルプラットフォームです。
               </p>
 

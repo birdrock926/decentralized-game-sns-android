@@ -3,6 +3,7 @@
 import { signIn } from 'next-auth/react';
 import { useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
+import Link from 'next/link';
 import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 
@@ -74,13 +75,13 @@ function SignInContent() {
 
         <p className="text-center text-sm text-gray-500 mt-8">
           ログインすることで、
-          <a href="/terms" className="text-primary-500 hover:underline">
+          <Link href="/terms" className="text-primary-500 hover:underline">
             利用規約
-          </a>
+          </Link>
           と
-          <a href="/privacy" className="text-primary-500 hover:underline">
+          <Link href="/privacy" className="text-primary-500 hover:underline">
             プライバシーポリシー
-          </a>
+          </Link>
           に同意したものとみなされます
         </p>
       </Card>

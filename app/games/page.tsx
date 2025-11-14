@@ -60,6 +60,8 @@ export default function GamesPage() {
         return bPlayers - aPlayers;
       }).slice(0, 6);
     },
+    refetchInterval: 60000, // 1分ごとに自動更新
+    staleTime: 30000, // 30秒間はキャッシュを新鮮とみなす
   });
 
   return (
@@ -71,7 +73,7 @@ export default function GamesPage() {
             <span className="gradient-text">ゲーム検索</span>
           </h1>
           <p className="text-gray-400 text-lg">
-            Steam、Itch.ioのゲームを検索して、リアルタイムの同接数を確認しよう
+            Steamのゲームを検索して、リアルタイムの同接数を確認しよう
           </p>
         </div>
 

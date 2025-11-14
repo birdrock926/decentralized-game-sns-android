@@ -38,7 +38,7 @@ export default function FeedPage() {
     redirect('/');
   }
 
-  // クライアント側から直接Steam APIを呼び出し
+  // クライアント側から直接Steam APIを呼び出し（1分ごとに自動更新）
   const { data: trendingGames } = useQuery<TrendingGame[]>({
     queryKey: ['trending-games-mini'],
     queryFn: async () => {
@@ -51,6 +51,8 @@ export default function FeedPage() {
         })
         .slice(0, 3); // Top 3 only
     },
+    refetchInterval: 60000, // 1分ごとに自動更新
+    staleTime: 30000, // 30秒間はキャッシュを新鮮とみなす
   });
 
   return (

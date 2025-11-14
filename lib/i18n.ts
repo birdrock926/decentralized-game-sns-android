@@ -46,12 +46,12 @@ export const translations = {
 
     // Home
     'home.title': 'GameStats',
-    'home.subtitle': 'Steam、Itch.ioのゲーム同接数をリアルタイムで検索し、\nコミュニティでゲームの推薦を共有しよう',
+    'home.subtitle': 'Steamのゲーム同接数をリアルタイムで検索し、\nコミュニティでゲームの推薦を共有しよう',
     'home.searchGames': 'ゲームを検索',
     'home.viewPosts': '投稿を見る',
     'home.features.title': '主な機能',
     'home.features.stats': 'リアルタイム統計',
-    'home.features.statsDesc': 'Steam、Itch.ioのゲーム同接数をリアルタイムで確認。トレンドのゲームをいち早く発見できます。',
+    'home.features.statsDesc': 'Steamのゲーム同接数をリアルタイムで確認。トレンドのゲームをいち早く発見できます。',
     'home.features.recommendations': 'ゲーム推薦',
     'home.features.recommendationsDesc': 'お気に入りのゲームを投稿して、コミュニティと共有。いいね機能でお互いの推薦を評価できます。',
     'home.features.social': 'ソーシャル機能',
@@ -133,7 +133,7 @@ export const translations = {
 
     // Games Page
     'games.title': 'ゲーム検索',
-    'games.subtitle': 'Steam、Itch.ioのゲームを検索して、リアルタイムの同接数を確認しよう',
+    'games.subtitle': 'Steamのゲームを検索して、リアルタイムの同接数を確認しよう',
     'games.searchPlaceholder': 'ゲーム名で検索...',
     'games.searchResults': '検索結果',
     'games.searching': '検索中...',
@@ -255,12 +255,12 @@ export const translations = {
 
     // Home
     'home.title': 'GameStats',
-    'home.subtitle': 'Search real-time player counts for Steam and Itch.io games,\nand share game recommendations with the community',
+    'home.subtitle': 'Search real-time player counts for Steam games,\nand share game recommendations with the community',
     'home.searchGames': 'Search Games',
     'home.viewPosts': 'View Posts',
     'home.features.title': 'Key Features',
     'home.features.stats': 'Real-time Statistics',
-    'home.features.statsDesc': 'Check real-time concurrent player counts for Steam and Itch.io games. Discover trending games early.',
+    'home.features.statsDesc': 'Check real-time concurrent player counts for Steam games. Discover trending games early.',
     'home.features.recommendations': 'Game Recommendations',
     'home.features.recommendationsDesc': 'Post your favorite games and share with the community. Rate each other\'s recommendations with likes.',
     'home.features.social': 'Social Features',
@@ -342,7 +342,7 @@ export const translations = {
 
     // Games Page
     'games.title': 'Browse Games',
-    'games.subtitle': 'Search Steam and Itch.io games and check real-time player counts',
+    'games.subtitle': 'Search Steam games and check real-time player counts',
     'games.searchPlaceholder': 'Search by game name...',
     'games.searchResults': 'Search Results',
     'games.searching': 'Searching...',
@@ -436,12 +436,12 @@ export const translations = {
 
     // Home
     'home.title': 'GameStats',
-    'home.subtitle': 'Steam, Itch.io 게임의 실시간 동접자 수를 검색하고,\n커뮤니티와 게임 추천을 공유하세요',
+    'home.subtitle': 'Steam 게임의 실시간 동접자 수를 검색하고,\n커뮤니티와 게임 추천을 공유하세요',
     'home.searchGames': '게임 검색',
     'home.viewPosts': '게시물 보기',
     'home.features.title': '주요 기능',
     'home.features.stats': '실시간 통계',
-    'home.features.statsDesc': 'Steam, Itch.io 게임의 실시간 동접자 수를 확인하세요. 트렌딩 게임을 빠르게 발견할 수 있습니다.',
+    'home.features.statsDesc': 'Steam 게임의 실시간 동접자 수를 확인하세요. 트렌딩 게임을 빠르게 발견할 수 있습니다.',
     'home.features.recommendations': '게임 추천',
     'home.features.recommendationsDesc': '좋아하는 게임을 게시하고 커뮤니티와 공유하세요. 좋아요로 서로의 추천을 평가하세요.',
     'home.features.social': '소셜 기능',
@@ -488,12 +488,12 @@ export const translations = {
 
     // Home
     'home.title': 'GameStats',
-    'home.subtitle': '实时搜索Steam和Itch.io游戏的在线人数，\n与社区分享游戏推荐',
+    'home.subtitle': '实时搜索Steam游戏的在线人数，\n与社区分享游戏推荐',
     'home.searchGames': '搜索游戏',
     'home.viewPosts': '查看帖子',
     'home.features.title': '主要功能',
     'home.features.stats': '实时统计',
-    'home.features.statsDesc': '查看Steam和Itch.io游戏的实时在线人数。快速发现热门游戏。',
+    'home.features.statsDesc': '查看Steam游戏的实时在线人数。快速发现热门游戏。',
     'home.features.recommendations': '游戏推荐',
     'home.features.recommendationsDesc': '发布您喜欢的游戏并与社区分享。用点赞评价彼此的推荐。',
     'home.features.social': '社交功能',

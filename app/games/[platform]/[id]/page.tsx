@@ -59,7 +59,7 @@ export default function GameDetailsPage() {
           // クライアント側から直接Steam APIを呼び出し（サーバーを経由しない）
           gameData = await SteamClient.getGameDetails(id, language);
         } else {
-          // Itch.io は将来的に実装
+          // 他のプラットフォームは将来的に実装
           setError(true);
         }
 
