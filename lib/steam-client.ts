@@ -1,11 +1,11 @@
 /**
  * Steam APIクライアント（Android/iOS版）
  *
- * 直接Steam APIを呼び出します。
- * CapacitorのWebViewはCORS制限が緩いため、問題なく動作します。
+ * CapacitorHttpを使用してSteam APIを直接呼び出します。
+ * androidScheme: 'https'を使用しているため、CapacitorHttpが必要です。
  */
 
-import axios from 'axios';
+import { CapacitorHttp } from '@capacitor/core';
 
 interface SteamGameDetails {
   appid: number;
@@ -134,9 +134,9 @@ export class SteamClient {
    */
   static async getPlayerCount(appId: string): Promise<number | null> {
     try {
-      const response = await axios.get<{ response: SteamPlayerCount }>(
-        `https://api.steampowered.com/ISteamUserStats/GetNumberOfCurrentPlayers/v1/?appid=${appId}`
-      );
+      const response = await CapacitorHttp.get({
+        url: `https://api.steampowered.com/ISteamUserStats/GetNumberOfCurrentPlayers/v1/?appid=${appId}`,
+      });
       return response.data.response.player_count;
     } catch (error) {
       console.error('Error fetching Steam player count:', error);
@@ -149,10 +149,9 @@ export class SteamClient {
    */
   static async getReviewSummary(appId: string): Promise<ReviewData | null> {
     try {
-      const response = await axios.get<{
-        success: number;
-        query_summary: SteamReviewSummary;
-      }>(`https://store.steampowered.com/appreviews/${appId}?json=1&num_per_page=0`);
+      const response = await CapacitorHttp.get({
+        url: `https://store.steampowered.com/appreviews/${appId}?json=1&num_per_page=0`,
+      });
 
       if (!response.data.success || !response.data.query_summary) {
         return null;
@@ -199,9 +198,9 @@ export class SteamClient {
         params.append('review_type', reviewType);
       }
 
-      const response = await axios.get<SteamReviewsResponse>(
-        `https://store.steampowered.com/appreviews/${appId}?${params.toString()}`
-      );
+      const response = await CapacitorHttp.get({
+        url: `https://store.steampowered.com/appreviews/${appId}?${params.toString()}`,
+      });
 
       if (!response.data.success || !response.data.reviews) {
         return [];
@@ -251,9 +250,9 @@ export class SteamClient {
         : this.getBrowserLanguage();
 
       const [detailsResponse, playerCount, reviews] = await Promise.all([
-        axios.get(
-          `https://store.steampowered.com/api/appdetails?appids=${appId}&l=${language}`
-        ),
+        CapacitorHttp.get({
+          url: `https://store.steampowered.com/api/appdetails?appids=${appId}&l=${language}`,
+        }),
         this.getPlayerCount(appId),
         this.getReviewSummary(appId),
       ]);
@@ -293,11 +292,11 @@ export class SteamClient {
   static async searchGames(query: string, limit: number = 10): Promise<GameData[]> {
     try {
       const language = this.getBrowserLanguage();
-      const response = await axios.get(
-        `https://store.steampowered.com/api/storesearch/?term=${encodeURIComponent(
+      const response = await CapacitorHttp.get({
+        url: `https://store.steampowered.com/api/storesearch/?term=${encodeURIComponent(
           query
-        )}&l=${language}&cc=JP`
-      );
+        )}&l=${language}&cc=JP`,
+      });
 
       const items = response.data.items?.slice(0, limit) || [];
 

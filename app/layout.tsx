@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { Providers } from "./providers";
 import Header from "@/components/layout/Header";
-import Footer from "@/components/layout/Footer";
+import LayoutClient from "@/components/layout/LayoutClient";
 
 export const metadata: Metadata = {
   title: "GameStats - ゲーム統計＆ソーシャルプラットフォーム",
@@ -23,7 +23,7 @@ export default function RootLayout({
             <main className="flex-1">
               {children}
             </main>
-            <Footer />
+            <LayoutClient />
           </div>
         </Providers>
       </body>

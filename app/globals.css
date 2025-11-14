@@ -85,3 +85,19 @@ body {
 .gaming-card:hover::before {
   left: 100%;
 }
+
+/* Bottom navigation spacing for native apps */
+html.has-bottom-nav main {
+  padding-bottom: 5rem; /* 80px (64px nav + 16px margin) */
+}
+
+/* Safe area support for iOS notch */
+@supports (padding-bottom: env(safe-area-inset-bottom)) {
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  html.has-bottom-nav main {
+    padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+  }
+}

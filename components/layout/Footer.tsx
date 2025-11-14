@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useTranslation } from '@/lib/i18n';
+import { isNative } from '@/lib/platform';
 
 export default function Footer() {
   const { t } = useTranslation();
@@ -31,11 +32,13 @@ export default function Footer() {
                   {t('nav.posts')}
                 </Link>
               </li>
-              <li>
-                <Link href="/trending" className="text-sm text-gray-400 hover:text-white transition-colors">
-                  {t('nav.trending')}
-                </Link>
-              </li>
+              {!isNative() && (
+                <li>
+                  <Link href="/trending" className="text-sm text-gray-400 hover:text-white transition-colors">
+                    {t('nav.trending')}
+                  </Link>
+                </li>
+              )}
             </ul>
           </div>
 

@@ -10,6 +10,7 @@ import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import Image from 'next/image';
 import { SteamClient } from '@/lib/steam-client';
+import { isNative } from '@/lib/platform';
 
 interface TrendingGame {
   id: string;
@@ -117,11 +118,13 @@ export default function FeedPage() {
               ) : (
                 <p className="text-gray-400 text-sm">読み込み中...</p>
               )}
-              <Link href="/trending">
-                <div className="mt-4 text-center text-primary-400 hover:text-primary-300 text-sm font-medium transition-colors">
-                  もっと見る →
-                </div>
-              </Link>
+              {!isNative() && (
+                <Link href="/trending">
+                  <div className="mt-4 text-center text-primary-400 hover:text-primary-300 text-sm font-medium transition-colors">
+                    もっと見る →
+                  </div>
+                </Link>
+              )}
             </Card>
 
             {/* Popular Tags */}
