@@ -188,7 +188,7 @@ export default function PostCard({ post }: PostCardProps) {
         </div>
 
         {/* Game Info */}
-        <Link href={`/games/${post.platform}/${post.gameId}`}>
+        <Link href={`/game?platform=${post.platform}&id=${post.gameId}`}>
           <div className="flex items-center gap-3 mb-4 p-3 bg-dark-900/50 rounded-lg hover:bg-dark-900/70 transition-colors">
             {post.gameImage && (
               <div className="relative w-16 h-16 rounded overflow-hidden">

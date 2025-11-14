@@ -54,7 +54,7 @@ export default async function TrendingPage() {
           {trendingGames.map((game, index) => (
             <Link
               key={game.id}
-              href={`/games/${game.platform}/${game.id}`}
+              href={`/game?platform=${game.platform}&id=${game.id}`}
               className="group"
             >
               <Card className="overflow-hidden hover:ring-2 hover:ring-primary-500 transition-all duration-200">

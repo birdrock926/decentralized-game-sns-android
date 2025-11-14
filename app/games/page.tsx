@@ -131,7 +131,7 @@ export default function GamesPage() {
 
 function GameCard({ game }: { game: Game }) {
   return (
-    <Link href={`/games/${game.platform}/${game.id}`}>
+    <Link href={`/game?platform=${game.platform}&id=${game.id}`}>
       <Card hover className="gaming-card overflow-hidden">
         {game.image && (
           <div className="relative h-48 w-full">

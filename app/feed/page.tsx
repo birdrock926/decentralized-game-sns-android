@@ -92,7 +92,7 @@ export default function FeedPage() {
                   {trendingGames.map((game, index) => (
                     <Link
                       key={`${game.platform}-${game.id}`}
-                      href={`/games/${game.platform}/${game.id}`}
+                      href={`/game?platform=${game.platform}&id=${game.id}`}
                     >
                       <div className="flex items-center gap-3 p-3 rounded-lg hover:bg-dark-700/50 transition-colors">
                         <div className="text-primary-400 font-bold text-sm">

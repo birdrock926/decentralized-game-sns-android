@@ -166,7 +166,7 @@ export default function WishlistPage() {
 
               return (
                 <Card key={item.id} hover className="overflow-hidden">
-                  <Link href={`/games/${item.platform}/${item.gameId}`}>
+                  <Link href={`/game?platform=${item.platform}&id=${item.gameId}`}>
                     {/* Game Image */}
                     {item.gameImage && (
                       <div className="relative h-40 w-full bg-dark-900">
@@ -182,7 +182,7 @@ export default function WishlistPage() {
 
                   <div className="p-4">
                     {/* Game Name */}
-                    <Link href={`/games/${item.platform}/${item.gameId}`}>
+                    <Link href={`/game?platform=${item.platform}&id=${item.gameId}`}>
                       <h3 className="text-lg font-bold mb-2 line-clamp-2 hover:text-primary-400 transition-colors">
                         {item.gameName}
                       </h3>
