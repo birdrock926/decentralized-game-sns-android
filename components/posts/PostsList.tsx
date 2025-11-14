@@ -44,7 +44,8 @@ export default function PostsList({ gameId, platform, userId }: PostsListProps) 
       if (userId) params.append('userId', userId);
 
       const response = await apiClient.get(`/api/posts?${params.toString()}`);
-      return response.data;
+      const data = response.data;
+      return Array.isArray(data) ? data : [];
     },
   });
 
@@ -56,7 +57,7 @@ export default function PostsList({ gameId, platform, userId }: PostsListProps) 
     );
   }
 
-  if (!posts || posts.length === 0) {
+  if (!Array.isArray(posts) || posts.length === 0) {
     return (
       <Card className="p-12 text-center">
         <p className="text-gray-400">まだ投稿がありません</p>

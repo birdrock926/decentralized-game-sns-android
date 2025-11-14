@@ -222,7 +222,7 @@ export default function PostCard({ post }: PostCardProps) {
         </div>
 
         {/* Tags */}
-        {post.tags && post.tags.length > 0 && (
+        {Array.isArray(post.tags) && post.tags.length > 0 && (
           <div className="flex flex-wrap gap-2 mb-4">
             {post.tags.map((tag) => (
               <Link key={tag.id} href={`/tags/${tag.slug}`}>

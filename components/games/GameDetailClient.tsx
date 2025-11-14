@@ -36,7 +36,8 @@ export default function GameDetailClient({ game }: GameDetailClientProps) {
       params.append('gameId', game.id);
       params.append('platform', game.platform);
       const response = await apiClient.get(`/api/posts?${params.toString()}`);
-      return response.data;
+      const data = response.data;
+      return Array.isArray(data) ? data : [];
     },
   });
 
@@ -45,12 +46,13 @@ export default function GameDetailClient({ game }: GameDetailClientProps) {
     queryKey: ['wishlist'],
     queryFn: async () => {
       const response = await apiClient.get('/api/wishlist');
-      return response.data;
+      const data = response.data;
+      return Array.isArray(data) ? data : [];
     },
     enabled: !!session?.user && session.user.isPremium,
   });
 
-  const isInWishlist = wishlistItems?.some(
+  const isInWishlist = Array.isArray(wishlistItems) && wishlistItems.some(
     (item: any) => item.gameId === game.id && item.platform === game.platform
   );
 
@@ -78,7 +80,7 @@ export default function GameDetailClient({ game }: GameDetailClientProps) {
 
   // 投稿がない場合はSteamレビューをデフォルトで表示
   useEffect(() => {
-    if (posts && posts.length === 0 && game.platform === 'steam') {
+    if (Array.isArray(posts) && posts.length === 0 && game.platform === 'steam') {
       setReviewTab('steam');
     }
   }, [posts, game.platform]);

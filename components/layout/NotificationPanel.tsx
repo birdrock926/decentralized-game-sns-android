@@ -29,7 +29,8 @@ export default function NotificationPanel({ onClose }: NotificationPanelProps) {
     queryKey: ['notifications'],
     queryFn: async () => {
       const response = await apiClient.get('/api/notifications');
-      return response.data;
+      const data = response.data;
+      return Array.isArray(data) ? data : [];
     },
   });
 
@@ -86,7 +87,7 @@ export default function NotificationPanel({ onClose }: NotificationPanelProps) {
           <div className="p-8 flex justify-center">
             <Loading size="sm" />
           </div>
-        ) : notifications && notifications.length > 0 ? (
+        ) : Array.isArray(notifications) && notifications.length > 0 ? (
           <div className="divide-y divide-dark-700">
             {notifications.map((notification) => (
               <div

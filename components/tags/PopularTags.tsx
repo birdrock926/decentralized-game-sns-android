@@ -21,7 +21,8 @@ export default function PopularTags({ limit = 20 }: PopularTagsProps) {
     queryKey: ['tags', 'popular', limit],
     queryFn: async () => {
       const response = await apiClient.get(`/api/tags?sortBy=popular&limit=${limit}`);
-      return response.data;
+      const data = response.data;
+      return Array.isArray(data) ? data : [];
     },
     staleTime: 5 * 60 * 1000, // 5 minutes
   });
@@ -42,7 +43,7 @@ export default function PopularTags({ limit = 20 }: PopularTagsProps) {
     );
   }
 
-  if (!tags || tags.length === 0) {
+  if (!Array.isArray(tags) || tags.length === 0) {
     return null;
   }
 
