@@ -8,31 +8,6 @@ import Loading from '@/components/ui/Loading';
 import Card from '@/components/ui/Card';
 import { GameData } from '@/lib/steam-client';
 
-// 人気ゲームのIDリスト（静的生成用）
-const POPULAR_GAME_IDS = [
-  '730',     // CS2
-  '570',     // Dota 2
-  '440',     // TF2
-  '1172470', // Apex Legends
-  '1245620', // Elden Ring
-  '271590',  // GTA V
-  '1938090', // Call of Duty
-  '252490',  // Rust
-  '578080',  // PUBG
-  '2357570', // Helldivers 2
-];
-
-// 静的パラメータ生成（静的ビルド用）
-export async function generateStaticParams() {
-  return POPULAR_GAME_IDS.map((id) => ({
-    platform: 'steam',
-    id: id,
-  }));
-}
-
-// リストにないゲームIDでもクライアントサイドで動的にデータ取得可能にする
-export const dynamicParams = true;
-
 export default function GameDetailsPage() {
   const params = useParams();
   const platform = params.platform as string;

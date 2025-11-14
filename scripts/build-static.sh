@@ -21,10 +21,9 @@ if [ -d "app/api" ]; then
 fi
 
 # 動的ルートページとサーバーコンポーネントページを一時的に移動
-# ただし、ゲーム詳細ページは静的生成するため除外しない
 echo "🔄 Temporarily hiding dynamic route pages and server component pages"
 mkdir -p .dynamic-routes-backup
-find app -path '*/\[*\]/page.tsx' -not -path '*/api/*' -not -path 'app/games/\[platform\]/\[id\]/page.tsx' -exec bash -c 'mkdir -p ".dynamic-routes-backup/$(dirname "{}")"; mv "{}" ".dynamic-routes-backup/{}"' \; 2>/dev/null || true
+find app -path '*/\[*\]/page.tsx' -not -path '*/api/*' -exec bash -c 'mkdir -p ".dynamic-routes-backup/$(dirname "{}")"; mv "{}" ".dynamic-routes-backup/{}"' \; 2>/dev/null || true
 
 # force-dynamicを使用しているページも一時的に移動
 for page in app/articles/page.tsx app/sales/page.tsx app/trending/page.tsx; do
