@@ -1,10 +1,12 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import apiClient from '@/lib/api-client';
 import PostCard from './PostCard';
 import Loading from '@/components/ui/Loading';
 import Card from '@/components/ui/Card';
+import Button from '@/components/ui/Button';
+import { RefreshCw } from 'lucide-react';
 
 interface Post {
   id: string;
@@ -35,7 +37,8 @@ interface PostsListProps {
 }
 
 export default function PostsList({ gameId, platform, userId }: PostsListProps) {
-  const { data: posts, isLoading } = useQuery<Post[]>({
+  const queryClient = useQueryClient();
+  const { data: posts, isLoading, refetch, isFetching } = useQuery<Post[]>({
     queryKey: ['posts', gameId, platform, userId],
     queryFn: async () => {
       const params = new URLSearchParams();
@@ -49,6 +52,10 @@ export default function PostsList({ gameId, platform, userId }: PostsListProps) 
     },
   });
 
+  const handleRefresh = async () => {
+    await refetch();
+  };
+
   if (isLoading) {
     return (
       <div className="flex justify-center py-12">
@@ -61,13 +68,34 @@ export default function PostsList({ gameId, platform, userId }: PostsListProps) 
     return (
       <Card className="p-12 text-center">
         <p className="text-gray-400">まだ投稿がありません</p>
-        <p className="text-sm text-gray-500 mt-2">最初の投稿者になりましょう！</p>
+        <p className="text-sm text-gray-500 mt-2 mb-4">最初の投稿者になりましょう！</p>
+        <Button
+          variant="secondary"
+          leftIcon={<RefreshCw size={18} className={isFetching ? 'animate-spin' : ''} />}
+          onClick={handleRefresh}
+          disabled={isFetching}
+          size="sm"
+        >
+          {isFetching ? '更新中...' : '投稿を更新'}
+        </Button>
       </Card>
     );
   }
 
   return (
     <div className="space-y-6">
+      <div className="flex justify-between items-center mb-4">
+        <p className="text-sm text-gray-400">{posts.length}件の投稿</p>
+        <Button
+          variant="ghost"
+          leftIcon={<RefreshCw size={18} className={isFetching ? 'animate-spin' : ''} />}
+          onClick={handleRefresh}
+          disabled={isFetching}
+          size="sm"
+        >
+          {isFetching ? '更新中...' : '更新'}
+        </Button>
+      </div>
       {posts.map((post) => (
         <PostCard key={post.id} post={post} />
       ))}
