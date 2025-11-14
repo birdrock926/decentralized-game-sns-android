@@ -351,3 +351,19 @@ model ArticleTag {
   @@index([articleId])
   @@index([tagId])
 }
+
+// Trending Games Model
+model TrendingGame {
+  id          String   @id @default(cuid())
+  gameId      String // Steam AppID
+  rank        Int // 1-30
+  playerCount Int // Current players count
+  gameName    String? // Cache game name
+  gameImage   String? // Cache game image
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([gameId])
+  @@index([rank])
+  @@index([updatedAt])
+}
