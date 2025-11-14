@@ -107,26 +107,35 @@ export default function GameDetailClient({ game }: GameDetailClientProps) {
 
             {/* Game Info */}
             <div className="lg:col-span-2 p-6">
-              <div className="flex items-start justify-between mb-4">
-                <div className="flex-1">
-                  <h1 className="text-4xl font-bold mb-2">{game.name}</h1>
-                  <div className="flex gap-2 mb-4">
-                    <Badge variant={game.platform === 'steam' ? 'primary' : 'secondary'}>
-                      {game.platform.toUpperCase()}
+              <div className="mb-4">
+                <h1 className="text-3xl md:text-4xl font-bold mb-3">{game.name}</h1>
+                <div className="flex flex-wrap gap-2 mb-4">
+                  <Badge variant={game.platform === 'steam' ? 'primary' : 'secondary'}>
+                    {game.platform.toUpperCase()}
+                  </Badge>
+                  {Array.isArray(game.genres) && game.genres.map((genre) => (
+                    <Badge key={genre} variant="secondary">
+                      {genre}
                     </Badge>
-                    {Array.isArray(game.genres) && game.genres.map((genre) => (
-                      <Badge key={genre} variant="secondary">
-                        {genre}
-                      </Badge>
-                    ))}
-                  </div>
+                  ))}
                 </div>
-                <div className="flex gap-2">
+
+                {/* Action Buttons - Mobile Optimized */}
+                <div className="flex flex-col sm:flex-row gap-2 mt-4">
+                  <Button
+                    variant="primary"
+                    leftIcon={<Star size={20} />}
+                    onClick={() => setShowCreatePost(true)}
+                    className="w-full sm:w-auto"
+                  >
+                    投稿する
+                  </Button>
                   {game.storeUrl && (
-                    <a href={game.storeUrl} target="_blank" rel="noopener noreferrer">
+                    <a href={game.storeUrl} target="_blank" rel="noopener noreferrer" className="w-full sm:w-auto">
                       <Button
                         variant="secondary"
                         leftIcon={<ExternalLink size={20} />}
+                        className="w-full"
                       >
                         ストアページ
                       </Button>
@@ -138,6 +147,7 @@ export default function GameDetailClient({ game }: GameDetailClientProps) {
                       leftIcon={<Heart size={20} />}
                       onClick={() => addToWishlistMutation.mutate()}
                       disabled={addToWishlistMutation.isPending}
+                      className="w-full sm:w-auto"
                     >
                       ウィッシュリスト
                     </Button>
@@ -147,17 +157,11 @@ export default function GameDetailClient({ game }: GameDetailClientProps) {
                       variant="secondary"
                       leftIcon={<Heart size={20} className="fill-current text-red-500" />}
                       disabled
+                      className="w-full sm:w-auto"
                     >
                       追加済み
                     </Button>
                   )}
-                  <Button
-                    variant="primary"
-                    leftIcon={<Star size={20} />}
-                    onClick={() => setShowCreatePost(true)}
-                  >
-                    投稿する
-                  </Button>
                 </div>
               </div>
 
@@ -257,6 +261,66 @@ export default function GameDetailClient({ game }: GameDetailClientProps) {
             </div>
           </div>
         </Card>
+
+        {/* Screenshots & Videos Section */}
+        {((Array.isArray(game.screenshots) && game.screenshots.length > 0) ||
+          (Array.isArray(game.videos) && game.videos.length > 0)) && (
+          <Card className="mb-8">
+            <h2 className="text-2xl font-bold mb-4 px-6 pt-6">メディア</h2>
+
+            {/* Videos */}
+            {Array.isArray(game.videos) && game.videos.length > 0 && (
+              <div className="mb-6 px-6">
+                <h3 className="text-lg font-semibold mb-3">動画</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {game.videos.slice(0, 4).map((video) => (
+                    <div key={video.id} className="relative group rounded-lg overflow-hidden bg-dark-900">
+                      <video
+                        poster={video.thumbnail}
+                        controls
+                        preload="metadata"
+                        className="w-full aspect-video object-cover"
+                      >
+                        {video.webm && <source src={video.webm} type="video/webm" />}
+                        {video.mp4 && <source src={video.mp4} type="video/mp4" />}
+                        お使いのブラウザは動画タグをサポートしていません。
+                      </video>
+                      {video.name && (
+                        <p className="text-sm text-gray-400 mt-2 px-2">{video.name}</p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Screenshots */}
+            {Array.isArray(game.screenshots) && game.screenshots.length > 0 && (
+              <div className="px-6 pb-6">
+                <h3 className="text-lg font-semibold mb-3">スクリーンショット</h3>
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+                  {game.screenshots.slice(0, 8).map((screenshot) => (
+                    <a
+                      key={screenshot.id}
+                      href={screenshot.full}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="relative group rounded-lg overflow-hidden aspect-video block"
+                    >
+                      <Image
+                        src={screenshot.thumbnail}
+                        alt={`${game.name} screenshot`}
+                        fill
+                        className="object-cover group-hover:scale-105 transition-transform duration-200"
+                      />
+                      <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors duration-200" />
+                    </a>
+                  ))}
+                </div>
+              </div>
+            )}
+          </Card>
+        )}
 
         {/* Reviews Section with Tabs */}
         <div>

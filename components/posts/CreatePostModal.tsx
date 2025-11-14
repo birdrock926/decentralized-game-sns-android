@@ -58,17 +58,22 @@ export default function CreatePostModal({ game, isOpen, onClose }: CreatePostMod
 
   const createPostMutation = useMutation({
     mutationFn: async (data: PostFormData) => {
-      const response = await apiClient.post('/api/posts', {
-        ...data,
-        gameId: game.id,
-        gameName: game.name,
-        gameImage: game.image,
-        platform: game.platform,
-        tags: tags.length > 0 ? tags : undefined,
-        isAnonymous,
-        anonymousName: isAnonymous ? data.anonymousName || 'Anonymous' : undefined,
-      });
-      return response.data;
+      try {
+        const response = await apiClient.post('/api/posts', {
+          ...data,
+          gameId: game.id,
+          gameName: game.name,
+          gameImage: game.image,
+          platform: game.platform,
+          tags: tags.length > 0 ? tags : undefined,
+          isAnonymous,
+          anonymousName: isAnonymous ? data.anonymousName || 'Anonymous' : undefined,
+        });
+        return response.data;
+      } catch (error: any) {
+        console.error('投稿作成エラー:', error);
+        throw error;
+      }
     },
     onSuccess: () => {
       toast.success(t('createPost.success'));
@@ -79,8 +84,10 @@ export default function CreatePostModal({ game, isOpen, onClose }: CreatePostMod
       setIsAnonymous(!session);
       onClose();
     },
-    onError: () => {
-      toast.error(t('createPost.error'));
+    onError: (error: any) => {
+      console.error('投稿作成失敗:', error);
+      const errorMessage = error?.response?.data?.error || error?.message || t('createPost.error');
+      toast.error(`投稿に失敗しました: ${errorMessage}`);
     },
   });
 

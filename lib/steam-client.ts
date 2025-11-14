@@ -22,6 +22,25 @@ interface SteamGameDetails {
     date: string;
   };
   genres?: Array<{ description: string }>;
+  screenshots?: Array<{
+    id: number;
+    path_thumbnail: string;
+    path_full: string;
+  }>;
+  movies?: Array<{
+    id: number;
+    name: string;
+    thumbnail: string;
+    webm?: {
+      480?: string;
+      max?: string;
+    };
+    mp4?: {
+      480?: string;
+      max?: string;
+    };
+    highlight?: boolean;
+  }>;
 }
 
 interface SteamPlayerCount {
@@ -85,6 +104,18 @@ export interface GameData {
   genres?: string[];
   storeUrl?: string;
   reviews?: ReviewData;
+  screenshots?: Array<{
+    id: number;
+    thumbnail: string;
+    full: string;
+  }>;
+  videos?: Array<{
+    id: number;
+    name: string;
+    thumbnail: string;
+    webm?: string;
+    mp4?: string;
+  }>;
 }
 
 export class SteamClient {
@@ -279,6 +310,22 @@ export class SteamClient {
         genres: Array.isArray(data.genres) ? data.genres.map((g) => g.description) : [],
         storeUrl: `https://store.steampowered.com/app/${appId}`,
         reviews: reviews || undefined,
+        screenshots: Array.isArray(data.screenshots)
+          ? data.screenshots.map((s) => ({
+              id: s.id,
+              thumbnail: s.path_thumbnail,
+              full: s.path_full,
+            }))
+          : [],
+        videos: Array.isArray(data.movies)
+          ? data.movies.map((m) => ({
+              id: m.id,
+              name: m.name,
+              thumbnail: m.thumbnail,
+              webm: m.webm?.max || m.webm?.['480'],
+              mp4: m.mp4?.max || m.mp4?.['480'],
+            }))
+          : [],
       };
     } catch (error) {
       console.error('Error fetching Steam game details:', error);

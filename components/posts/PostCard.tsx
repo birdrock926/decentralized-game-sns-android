@@ -5,7 +5,7 @@ import { useSession } from 'next-auth/react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import apiClient from '@/lib/api-client';
 import toast from 'react-hot-toast';
-import { Heart, Flag, Share2, Star, MoreVertical, Trash2, Crown } from 'lucide-react';
+import { Heart, Flag, Share2, Star, MoreVertical, Trash2, Crown, Edit } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import { ja } from 'date-fns/locale';
 import Card from '@/components/ui/Card';
@@ -15,6 +15,7 @@ import Button from '@/components/ui/Button';
 import { motion, AnimatePresence } from 'framer-motion';
 import ReportModal from './ReportModal';
 import ShareModal from './ShareModal';
+import EditPostModal from './EditPostModal';
 import Image from 'next/image';
 import Link from 'next/link';
 
@@ -57,6 +58,7 @@ export default function PostCard({ post }: PostCardProps) {
   const [showMenu, setShowMenu] = useState(false);
   const [showReportModal, setShowReportModal] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
   const [isLiked, setIsLiked] = useState(post.isLiked || false);
   const [likesCount, setLikesCount] = useState(post._count.likes);
 
@@ -153,18 +155,30 @@ export default function PostCard({ post }: PostCardProps) {
                     className="absolute right-0 mt-2 w-48 glass rounded-lg shadow-xl border border-dark-700 overflow-hidden z-10"
                   >
                     {isOwner ? (
-                      <button
-                        onClick={() => {
-                          if (confirm('本当にこの投稿を削除しますか？')) {
-                            deleteMutation.mutate();
-                          }
-                          setShowMenu(false);
-                        }}
-                        className="flex items-center gap-2 w-full px-4 py-2 text-red-400 hover:bg-dark-700 transition-colors"
-                      >
-                        <Trash2 size={18} />
-                        <span>削除</span>
-                      </button>
+                      <>
+                        <button
+                          onClick={() => {
+                            setShowEditModal(true);
+                            setShowMenu(false);
+                          }}
+                          className="flex items-center gap-2 w-full px-4 py-2 text-primary-400 hover:bg-dark-700 transition-colors"
+                        >
+                          <Edit size={18} />
+                          <span>編集</span>
+                        </button>
+                        <button
+                          onClick={() => {
+                            if (confirm('本当にこの投稿を削除しますか？')) {
+                              deleteMutation.mutate();
+                            }
+                            setShowMenu(false);
+                          }}
+                          className="flex items-center gap-2 w-full px-4 py-2 text-red-400 hover:bg-dark-700 transition-colors"
+                        >
+                          <Trash2 size={18} />
+                          <span>削除</span>
+                        </button>
+                      </>
                     ) : (
                       <button
                         onClick={() => {
@@ -275,6 +289,14 @@ export default function PostCard({ post }: PostCardProps) {
           post={post}
           isOpen={showShareModal}
           onClose={() => setShowShareModal(false)}
+        />
+      )}
+
+      {showEditModal && (
+        <EditPostModal
+          post={post}
+          isOpen={showEditModal}
+          onClose={() => setShowEditModal(false)}
         />
       )}
     </>
