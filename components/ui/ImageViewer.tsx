@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, ChevronLeft, ChevronRight, ZoomIn, ZoomOut } from 'lucide-react';
 import Image from 'next/image';
@@ -19,6 +19,9 @@ interface ImageViewerProps {
 export default function ImageViewer({ images, initialIndex, isOpen, onClose }: ImageViewerProps) {
   const [currentIndex, setCurrentIndex] = useState(initialIndex);
   const [scale, setScale] = useState(1);
+  const imageContainerRef = useRef<HTMLDivElement>(null);
+  const initialPinchDistance = useRef<number>(0);
+  const initialScale = useRef<number>(1);
 
   useEffect(() => {
     setCurrentIndex(initialIndex);
@@ -41,6 +44,56 @@ export default function ImageViewer({ images, initialIndex, isOpen, onClose }: I
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, currentIndex]);
+
+  // ピンチジェスチャーのサポート
+  useEffect(() => {
+    if (!isOpen || !imageContainerRef.current) return;
+
+    const container = imageContainerRef.current;
+
+    const getDistance = (touches: TouchList) => {
+      const touch1 = touches[0];
+      const touch2 = touches[1];
+      return Math.hypot(
+        touch2.clientX - touch1.clientX,
+        touch2.clientY - touch1.clientY
+      );
+    };
+
+    const handleTouchStart = (e: TouchEvent) => {
+      if (e.touches.length === 2) {
+        e.preventDefault();
+        initialPinchDistance.current = getDistance(e.touches);
+        initialScale.current = scale;
+      }
+    };
+
+    const handleTouchMove = (e: TouchEvent) => {
+      if (e.touches.length === 2) {
+        e.preventDefault();
+        const currentDistance = getDistance(e.touches);
+        const scaleChange = currentDistance / initialPinchDistance.current;
+        const newScale = Math.max(0.5, Math.min(3, initialScale.current * scaleChange));
+        setScale(newScale);
+      }
+    };
+
+    const handleTouchEnd = (e: TouchEvent) => {
+      if (e.touches.length < 2) {
+        initialPinchDistance.current = 0;
+      }
+    };
+
+    container.addEventListener('touchstart', handleTouchStart, { passive: false });
+    container.addEventListener('touchmove', handleTouchMove, { passive: false });
+    container.addEventListener('touchend', handleTouchEnd);
+
+    return () => {
+      container.removeEventListener('touchstart', handleTouchStart);
+      container.removeEventListener('touchmove', handleTouchMove);
+      container.removeEventListener('touchend', handleTouchEnd);
+    };
+  }, [isOpen, scale]);
 
   const handlePrevious = () => {
     setCurrentIndex((prev) => (prev > 0 ? prev - 1 : images.length - 1));
@@ -137,12 +190,13 @@ export default function ImageViewer({ images, initialIndex, isOpen, onClose }: I
 
         {/* Image */}
         <motion.div
+          ref={imageContainerRef}
           key={currentIndex}
           initial={{ opacity: 0, scale: 0.9 }}
           animate={{ opacity: 1, scale: 1 }}
           exit={{ opacity: 0, scale: 0.9 }}
           transition={{ duration: 0.2 }}
-          className="relative w-full h-full flex items-center justify-center p-4"
+          className="relative w-full h-full flex items-center justify-center p-4 touch-none"
           onClick={(e) => e.stopPropagation()}
         >
           <div
