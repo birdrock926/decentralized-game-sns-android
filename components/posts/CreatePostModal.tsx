@@ -58,22 +58,17 @@ export default function CreatePostModal({ game, isOpen, onClose }: CreatePostMod
 
   const createPostMutation = useMutation({
     mutationFn: async (data: PostFormData) => {
-      try {
-        const response = await apiClient.post('/api/posts', {
-          ...data,
-          gameId: game.id,
-          gameName: game.name,
-          gameImage: game.image,
-          platform: game.platform,
-          tags: tags.length > 0 ? tags : undefined,
-          isAnonymous,
-          anonymousName: isAnonymous ? data.anonymousName || 'Anonymous' : undefined,
-        });
-        return response.data;
-      } catch (error: any) {
-        console.error('投稿作成エラー:', error);
-        throw error;
-      }
+      const response = await apiClient.post('/api/posts', {
+        ...data,
+        gameId: game.id,
+        gameName: game.name,
+        gameImage: game.image,
+        platform: game.platform,
+        tags: tags.length > 0 ? tags : undefined,
+        isAnonymous,
+        anonymousName: isAnonymous ? data.anonymousName || 'Anonymous' : undefined,
+      });
+      return response.data;
     },
     onSuccess: () => {
       toast.success(t('createPost.success'));
@@ -86,7 +81,21 @@ export default function CreatePostModal({ game, isOpen, onClose }: CreatePostMod
     },
     onError: (error: any) => {
       console.error('投稿作成失敗:', error);
-      const errorMessage = error?.response?.data?.error || error?.message || t('createPost.error');
+
+      // ネットワークエラーの判定
+      if (error.code === 'ERR_NETWORK' || error.message === 'Network Error') {
+        toast.error('サーバーに接続できません。サーバーが起動しているか確認してください。');
+        return;
+      }
+
+      // サーバーからのエラーレスポンス
+      if (error?.response?.data?.error) {
+        toast.error(`投稿に失敗しました: ${error.response.data.error}`);
+        return;
+      }
+
+      // その他のエラー
+      const errorMessage = error?.message || t('createPost.error');
       toast.error(`投稿に失敗しました: ${errorMessage}`);
     },
   });

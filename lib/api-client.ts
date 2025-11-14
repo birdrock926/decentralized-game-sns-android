@@ -115,12 +115,24 @@ export const apiClient = {
     if (isNative()) {
       return capacitorRequest('POST', url, data, config?.headers);
     }
-    const response = await axios.post(url, data, {
-      baseURL: getApiUrl(),
-      withCredentials: true,
-      ...config,
-    });
-    return response;
+    try {
+      const response = await axios.post(url, data, {
+        baseURL: getApiUrl(),
+        withCredentials: true,
+        ...config,
+      });
+      return response;
+    } catch (error: any) {
+      // ネットワークエラーの詳細ログ
+      if (error.code === 'ERR_NETWORK' || error.message === 'Network Error') {
+        console.error(`[API Client] Network error on POST ${url}:`, {
+          message: error.message,
+          code: error.code,
+          apiUrl: getApiUrl(),
+        });
+      }
+      throw error;
+    }
   },
 
   async put(url: string, data?: any, config?: any) {
