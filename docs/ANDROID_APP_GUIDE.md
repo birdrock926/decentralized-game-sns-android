@@ -656,6 +656,94 @@ Android Studioのエミュレータでスクリーンショットを撮影:
 
 ## トラブルシューティング
 
+### エラー: "Your project path contains non-ASCII characters" ⚠️ 最重要
+
+**エラーメッセージ**:
+```
+Your project path contains non-ASCII characters. This will most likely cause the build to fail on Windows.
+Please move your project to a different directory.
+```
+
+**原因**: プロジェクトパスに日本語文字（非ASCII文字）が含まれている
+
+例えば:
+- ❌ `C:\Users\birdr\OneDrive\デスクトップ\suisen` （「デスクトップ」が日本語）
+- ❌ `C:\ユーザー\プロジェクト\suisen`
+- ❌ `D:\開発\suisen`
+
+**解決策1（推奨）**: プロジェクトを英語のみのパスに移動
+
+```cmd
+REM 例: Cドライブ直下に移動
+cd C:\
+mkdir projects
+move "C:\Users\birdr\OneDrive\デスクトップ\suisen" "C:\projects\suisen"
+cd C:\projects\suisen
+
+REM Android Studioで再度プロジェクトを開く
+npx cap open android
+```
+
+**解決策2（非推奨）**: 警告を無視（ビルドが失敗する可能性あり）
+
+`android\gradle.properties`に以下を追加:
+```properties
+android.overridePathCheck=true
+```
+
+**注意**: 解決策2は推奨されません。Gradleビルドが不安定になる可能性があります。
+
+---
+
+### エラー: "incompatible Java and Gradle" (Java 21 と Gradle 8.2.1 の不互換)
+
+**エラーメッセージ**:
+```
+Your build is currently configured to use incompatible Java 21.0.7 and Gradle 8.2.1.
+The minimum compatible Gradle version is 8.5.
+The maximum compatible Gradle JVM version is 19.
+```
+
+**原因**: Java 21を使用しているが、Gradle 8.2.1はJava 21に対応していない
+
+**解決策1（推奨）**: Java 17にダウングレード
+
+1. Java 17をインストール:
+   - https://adoptium.net/temurin/releases/?version=17
+   - Windows x64のインストーラーをダウンロード
+
+2. 環境変数`JAVA_HOME`を変更:
+   - スタートメニュー → 「環境変数を編集」で検索
+   - `JAVA_HOME`を編集
+   - 変更前: `C:\Program Files\Eclipse Adoptium\jdk-21.0.7.9-hotspot`
+   - 変更後: `C:\Program Files\Eclipse Adoptium\jdk-17.0.9.9-hotspot`
+
+3. コマンドプロンプトを再起動して確認:
+   ```cmd
+   java -version
+   REM openjdk version "17.0.9" と表示されればOK
+   ```
+
+4. Android Studioを再起動してプロジェクトを再度開く
+
+**解決策2**: Gradleを8.5以上にアップグレード
+
+`android\gradle\wrapper\gradle-wrapper.properties`を編集:
+
+```properties
+# 変更前
+distributionUrl=https\://services.gradle.org/distributions/gradle-8.2.1-all.zip
+
+# 変更後（Gradle 8.5）
+distributionUrl=https\://services.gradle.org/distributions/gradle-8.5-all.zip
+```
+
+保存後、Android Studioで「Sync Project with Gradle Files」を実行。
+
+**推奨**: Java 17を使用するのが最も安定しています。
+
+---
+
 ### エラー: "SDK location not found"
 
 **解決策**: `android\local.properties`を作成:
