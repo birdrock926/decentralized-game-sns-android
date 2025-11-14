@@ -156,7 +156,8 @@ export default function SettingsPage() {
           )}
 
           {/* プレミアム設定 */}
-          <Card className="p-6 border-yellow-500/30">
+          {session && (
+            <Card className="p-6 border-yellow-500/30">
             <div className="flex items-center gap-2 mb-4">
               <Crown className="text-yellow-500" size={24} />
               <h2 className="text-2xl font-bold">プレミアム設定</h2>
@@ -262,6 +263,7 @@ export default function SettingsPage() {
               </div>
             )}
           </Card>
+          )}
 
           {/* 言語設定 */}
           <Card className="p-6">
