@@ -13,6 +13,7 @@ import Button from '@/components/ui/Button';
 import Badge from '@/components/ui/Badge';
 import { formatDistanceToNow } from 'date-fns';
 import { ja } from 'date-fns/locale';
+import { isNative } from '@/lib/platform';
 
 interface Report {
   id: string;
@@ -34,17 +35,20 @@ interface Report {
 }
 
 export default function AdminReportsPage() {
-  const { data: session, status } = useSession();
+  const native = isNative();
+  const { data: sessionData, status: sessionStatus } = useSession();
+  const session = native ? null : sessionData;
+  const status = native ? 'unauthenticated' : sessionStatus;
   const router = useRouter();
   const queryClient = useQueryClient();
 
   useEffect(() => {
-    if (status === 'unauthenticated') {
+    if (!native && status === 'unauthenticated') {
       router.push('/auth/signin');
-    } else if (session?.user?.role !== 'ADMIN') {
+    } else if (!native && session?.user?.role !== 'ADMIN') {
       router.push('/');
     }
-  }, [session, status, router]);
+  }, [session, status, router, native]);
 
   const { data: reports, isLoading } = useQuery<Report[]>({
     queryKey: ['admin-reports'],

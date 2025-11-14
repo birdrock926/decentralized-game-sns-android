@@ -9,6 +9,7 @@ import Loading from '@/components/ui/Loading';
 import Card from '@/components/ui/Card';
 import Link from 'next/link';
 import Button from '@/components/ui/Button';
+import { isNative } from '@/lib/platform';
 
 
 
@@ -54,7 +55,9 @@ interface Post {
 
 export default function UserPage() {
   const params = useParams();
-  const { data: session } = useSession();
+  const native = isNative();
+  const { data: sessionData } = useSession();
+  const session = native ? null : sessionData;
   const userId = params.userId as string;
   const [user, setUser] = useState<User | null>(null);
   const [posts, setPosts] = useState<Post[]>([]);

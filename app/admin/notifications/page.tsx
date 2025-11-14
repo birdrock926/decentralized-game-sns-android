@@ -14,6 +14,7 @@ import Card from '@/components/ui/Card';
 import Loading from '@/components/ui/Loading';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
+import { isNative } from '@/lib/platform';
 
 const notificationSchema = z.object({
   title: z.string().min(1, 'タイトルは必須です').max(100),
@@ -24,16 +25,19 @@ const notificationSchema = z.object({
 type NotificationFormData = z.infer<typeof notificationSchema>;
 
 export default function AdminNotificationsPage() {
-  const { data: session, status } = useSession();
+  const native = isNative();
+  const { data: sessionData, status: sessionStatus } = useSession();
+  const session = native ? null : sessionData;
+  const status = native ? 'unauthenticated' : sessionStatus;
   const router = useRouter();
 
   useEffect(() => {
-    if (status === 'unauthenticated') {
+    if (!native && status === 'unauthenticated') {
       router.push('/auth/signin');
-    } else if (session?.user?.role !== 'ADMIN') {
+    } else if (!native && session?.user?.role !== 'ADMIN') {
       router.push('/');
     }
-  }, [session, status, router]);
+  }, [session, status, router, native]);
 
   const {
     register,

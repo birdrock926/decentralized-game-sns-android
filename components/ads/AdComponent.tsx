@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useSession } from 'next-auth/react';
-import { getMonetizationPlatform } from '@/lib/platform';
+import { getMonetizationPlatform, isNative } from '@/lib/platform';
 
 interface AdComponentProps {
   slot?: string; // AdSense slot ID
@@ -15,7 +15,9 @@ export default function AdComponent({
   format = 'auto',
   className = ''
 }: AdComponentProps) {
-  const { data: session } = useSession();
+  const native = isNative();
+  const { data: sessionData } = useSession();
+  const session = native ? null : sessionData;
   const [platform, setPlatform] = useState<'admob' | 'adsense'>('adsense');
   const [isClient, setIsClient] = useState(false);
 

@@ -13,9 +13,13 @@ import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import Link from 'next/link';
 import { useTranslation, languageNames, Language } from '@/lib/i18n';
+import { isNative } from '@/lib/platform';
 
 export default function SettingsPage() {
-  const { data: session, status } = useSession();
+  const native = isNative();
+  const { data: sessionData, status: sessionStatus } = useSession();
+  const session = native ? null : sessionData;
+  const status = native ? 'unauthenticated' : sessionStatus;
   const router = useRouter();
   const queryClient = useQueryClient();
   const { t, lang, setLanguage } = useTranslation();
@@ -25,7 +29,7 @@ export default function SettingsPage() {
   const [hideAds, setHideAds] = useState(false);
 
   useEffect(() => {
-    if (status === 'unauthenticated') {
+    if (!native && status === 'unauthenticated') {
       router.push('/auth/signin');
     }
     if (session?.user) {
@@ -33,7 +37,7 @@ export default function SettingsPage() {
       setReviewColor(session.user.reviewColor || '#6366f1');
       setHideAds(session.user.hideAds || false);
     }
-  }, [session, status, router]);
+  }, [session, status, router, native]);
 
   const updateProfileMutation = useMutation({
     mutationFn: async (data: { name: string }) => {

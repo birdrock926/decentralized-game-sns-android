@@ -13,6 +13,7 @@ import Button from '@/components/ui/Button';
 import Badge from '@/components/ui/Badge';
 import Avatar from '@/components/ui/Avatar';
 import Input from '@/components/ui/Input';
+import { isNative } from '@/lib/platform';
 
 interface User {
   id: string;
@@ -28,18 +29,21 @@ interface User {
 }
 
 export default function AdminUsersPage() {
-  const { data: session, status } = useSession();
+  const native = isNative();
+  const { data: sessionData, status: sessionStatus } = useSession();
+  const session = native ? null : sessionData;
+  const status = native ? 'unauthenticated' : sessionStatus;
   const router = useRouter();
   const queryClient = useQueryClient();
   const [searchQuery, setSearchQuery] = useState('');
 
   useEffect(() => {
-    if (status === 'unauthenticated') {
+    if (!native && status === 'unauthenticated') {
       router.push('/auth/signin');
-    } else if (session?.user?.role !== 'ADMIN') {
+    } else if (!native && session?.user?.role !== 'ADMIN') {
       router.push('/');
     }
-  }, [session, status, router]);
+  }, [session, status, router, native]);
 
   const { data: users, isLoading } = useQuery<User[]>({
     queryKey: ['admin-users', searchQuery],

@@ -14,6 +14,7 @@ import Button from '@/components/ui/Button';
 import TagInput from '@/components/ui/TagInput';
 import { Star } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
+import { isNative } from '@/lib/platform';
 
 interface CreatePostModalProps {
   game: {
@@ -29,7 +30,9 @@ interface CreatePostModalProps {
 export default function CreatePostModal({ game, isOpen, onClose }: CreatePostModalProps) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
-  const { data: session } = useSession();
+  const native = isNative();
+  const { data: sessionData } = useSession();
+  const session = native ? null : sessionData;
   const [rating, setRating] = useState(5);
   const [tags, setTags] = useState<string[]>([]);
   const [isAnonymous, setIsAnonymous] = useState(!session);

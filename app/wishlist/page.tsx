@@ -11,6 +11,7 @@ import Button from '@/components/ui/Button';
 import Badge from '@/components/ui/Badge';
 import Loading from '@/components/ui/Loading';
 import { toast } from 'react-hot-toast';
+import { isNative } from '@/lib/platform';
 
 interface WishlistItem {
   id: string;
@@ -26,7 +27,9 @@ interface WishlistItem {
 }
 
 export default function WishlistPage() {
-  const { data: session } = useSession();
+  const native = isNative();
+  const { data: sessionData } = useSession();
+  const session = native ? null : sessionData;
   const queryClient = useQueryClient();
 
   const { data: wishlistItems, isLoading } = useQuery<WishlistItem[]>({

@@ -17,6 +17,7 @@ import ReportModal from './ReportModal';
 import ShareModal from './ShareModal';
 import Image from 'next/image';
 import Link from 'next/link';
+import { isNative } from '@/lib/platform';
 
 interface PostCardProps {
   post: {
@@ -52,7 +53,9 @@ interface PostCardProps {
 }
 
 export default function PostCard({ post }: PostCardProps) {
-  const { data: session } = useSession();
+  const native = isNative();
+  const { data: sessionData } = useSession();
+  const session = native ? null : sessionData;
   const queryClient = useQueryClient();
   const [showMenu, setShowMenu] = useState(false);
   const [showReportModal, setShowReportModal] = useState(false);
