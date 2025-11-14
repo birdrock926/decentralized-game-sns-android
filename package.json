@@ -8,9 +8,13 @@
     "lint": "next lint",
     "postinstall": "prisma generate",
     "clear-sessions": "node scripts/clear-sessions.js",
-    "build:web": "bash scripts/build-static.sh web",
-    "build:native": "bash scripts/build-static.sh native",
-    "build:api": "NEXT_PUBLIC_BUILD_TARGET=api next build",
+    "build:web": "node -e \"process.platform === 'win32' ? require('child_process').execSync('scripts\\\\build-static.bat web', {stdio: 'inherit'}) : require('child_process').execSync('bash scripts/build-static.sh web', {stdio: 'inherit'})\"",
+    "build:native": "node -e \"process.platform === 'win32' ? require('child_process').execSync('scripts\\\\build-static.bat native', {stdio: 'inherit'}) : require('child_process').execSync('bash scripts/build-static.sh native', {stdio: 'inherit'})\"",
+    "build:web:win": "scripts\\build-static.bat web",
+    "build:native:win": "scripts\\build-static.bat native",
+    "build:web:unix": "bash scripts/build-static.sh web",
+    "build:native:unix": "bash scripts/build-static.sh native",
+    "build:api": "node -e \"process.env.NEXT_PUBLIC_BUILD_TARGET='api'; require('child_process').execSync('next build', {stdio: 'inherit'})\"",
     "build:all": "npm run build:web && npm run build:native && npm run build:api",
     "start": "next start",
     "start:api": "next start -p 3001",
@@ -22,8 +26,8 @@
     "ios:sync": "npx cap sync ios",
     "ios:open": "npx cap open ios",
     "ios:build": "npm run build:native && npx cap sync ios && npx cap open ios",
-    "deploy:web": "npm run build:web && echo 'out-web/ をCloudflare Pagesにデプロイしてください'",
-    "deploy:native": "npm run build:native && npx cap sync && echo 'Android StudioまたはXcodeでビルドしてください'"
+    "deploy:web": "npm run build:web && echo out-web/ をCloudflare Pagesにデプロイしてください",
+    "deploy:native": "npm run build:native && npx cap sync && echo Android StudioまたはXcodeでビルドしてください"
   },
   "dependencies": {
     "@capacitor/android": "^6.0.0",
