@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, ChevronLeft, ChevronRight, ZoomIn, ZoomOut } from 'lucide-react';
 import Image from 'next/image';
@@ -28,6 +28,24 @@ export default function ImageViewer({ images, initialIndex, isOpen, onClose }: I
     setScale(1);
   }, [initialIndex, isOpen]);
 
+  const handlePrevious = useCallback(() => {
+    setCurrentIndex((prev) => (prev > 0 ? prev - 1 : images.length - 1));
+    setScale(1);
+  }, [images.length]);
+
+  const handleNext = useCallback(() => {
+    setCurrentIndex((prev) => (prev < images.length - 1 ? prev + 1 : 0));
+    setScale(1);
+  }, [images.length]);
+
+  const handleZoomIn = useCallback(() => {
+    setScale((prev) => Math.min(prev + 0.5, 3));
+  }, []);
+
+  const handleZoomOut = useCallback(() => {
+    setScale((prev) => Math.max(prev - 0.5, 0.5));
+  }, []);
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (!isOpen) return;
@@ -43,7 +61,7 @@ export default function ImageViewer({ images, initialIndex, isOpen, onClose }: I
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, currentIndex]);
+  }, [isOpen, onClose, handlePrevious, handleNext]);
 
   // ピンチジェスチャーのサポート
   useEffect(() => {
@@ -94,24 +112,6 @@ export default function ImageViewer({ images, initialIndex, isOpen, onClose }: I
       container.removeEventListener('touchend', handleTouchEnd);
     };
   }, [isOpen, scale]);
-
-  const handlePrevious = () => {
-    setCurrentIndex((prev) => (prev > 0 ? prev - 1 : images.length - 1));
-    setScale(1);
-  };
-
-  const handleNext = () => {
-    setCurrentIndex((prev) => (prev < images.length - 1 ? prev + 1 : 0));
-    setScale(1);
-  };
-
-  const handleZoomIn = () => {
-    setScale((prev) => Math.min(prev + 0.5, 3));
-  };
-
-  const handleZoomOut = () => {
-    setScale((prev) => Math.max(prev - 0.5, 0.5));
-  };
 
   if (!isOpen) return null;
 
