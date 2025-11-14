@@ -31,13 +31,10 @@ const POPULAR_GAME_IDS = [
 ];
 
 export default function FeedPage() {
-  const native = isNative();
-  const { data: sessionData, status: sessionStatus } = useSession();
-  const session = native ? null : sessionData;
-  const status = native ? 'unauthenticated' : sessionStatus;
+  const { data: session, status } = useSession();
 
-  // Redirect to home if not authenticated (Web版のみ)
-  if (!native && status === 'unauthenticated') {
+  // Redirect to home if not authenticated
+  if (status === 'unauthenticated') {
     redirect('/');
   }
 

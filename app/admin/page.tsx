@@ -7,13 +7,9 @@ import { Shield, FileText, Flag, Users, Bell } from 'lucide-react';
 import Card from '@/components/ui/Card';
 import Loading from '@/components/ui/Loading';
 import Link from 'next/link';
-import { isNative } from '@/lib/platform';
 
 export default function AdminPage() {
-  const native = isNative();
-  const { data: sessionData, status: sessionStatus } = useSession();
-  const session = native ? null : sessionData;
-  const status = native ? 'unauthenticated' : sessionStatus;
+  const { data: session, status } = useSession();
   const router = useRouter();
   const [stats, setStats] = useState({
     pendingReports: 0,
@@ -22,12 +18,12 @@ export default function AdminPage() {
   });
 
   useEffect(() => {
-    if (!native && status === 'unauthenticated') {
+    if (status === 'unauthenticated') {
       router.push('/auth/signin');
-    } else if (!native && session?.user?.role !== 'ADMIN') {
+    } else if (session?.user?.role !== 'ADMIN') {
       router.push('/');
     }
-  }, [session, status, router, native]);
+  }, [session, status, router]);
 
   if (status === 'loading' || !session || session.user.role !== 'ADMIN') {
     return (

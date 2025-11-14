@@ -15,9 +15,7 @@ export default function AdComponent({
   format = 'auto',
   className = ''
 }: AdComponentProps) {
-  const native = isNative();
-  const { data: sessionData } = useSession();
-  const session = native ? null : sessionData;
+  const { data: session } = useSession();
   const [platform, setPlatform] = useState<'admob' | 'adsense'>('adsense');
   const [isClient, setIsClient] = useState(false);
 

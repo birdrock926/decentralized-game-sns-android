@@ -12,13 +12,9 @@ import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import Loading from '@/components/ui/Loading';
-import { isNative } from '@/lib/platform';
 
 export default function NewArticlePage() {
-  const native = isNative();
-  const { data: sessionData, status: sessionStatus } = useSession();
-  const session = native ? null : sessionData;
-  const status = native ? 'unauthenticated' : sessionStatus;
+  const { data: session, status } = useSession();
   const router = useRouter();
 
   const [title, setTitle] = useState('');
@@ -38,14 +34,14 @@ export default function NewArticlePage() {
   const [keywords, setKeywords] = useState('');
 
   useEffect(() => {
-    if (!native && status === 'unauthenticated') {
+    if (status === 'unauthenticated') {
       router.push('/auth/signin');
     }
-    if (!native && session?.user && session.user.role !== 'ADMIN' && session.user.role !== 'EDITOR') {
+    if (session?.user && session.user.role !== 'ADMIN' && session.user.role !== 'EDITOR') {
       toast.error('記事作成権限がありません');
       router.push('/articles');
     }
-  }, [session, status, router, native]);
+  }, [session, status, router]);
 
   // Auto-generate slug from title
   useEffect(() => {

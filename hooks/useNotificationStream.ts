@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { useSession } from 'next-auth/react';
-import { isNative } from '@/lib/platform';
 
 export interface Notification {
   id: string;
@@ -36,17 +35,15 @@ interface StreamMessage {
  * ```
  */
 export function useNotificationStream() {
-  const native = isNative();
-  const { data: sessionData } = useSession();
-  const session = native ? null : sessionData;
+  const { data: session } = useSession();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [isConnected, setIsConnected] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    // Only connect if user is authenticated and not on native platform
-    if (native || !session?.user) {
+    // Only connect if user is authenticated
+    if (!session?.user) {
       setIsConnected(false);
       return;
     }
@@ -98,7 +95,7 @@ export function useNotificationStream() {
         setIsConnected(false);
       }
     };
-  }, [session, native]);
+  }, [session]);
 
   return {
     notifications,

@@ -13,13 +13,9 @@ import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import Link from 'next/link';
 import { useTranslation, languageNames, Language } from '@/lib/i18n';
-import { isNative } from '@/lib/platform';
 
 export default function SettingsPage() {
-  const native = isNative();
-  const { data: sessionData, status: sessionStatus } = useSession();
-  const session = native ? null : sessionData;
-  const status = native ? 'unauthenticated' : sessionStatus;
+  const { data: session, status } = useSession();
   const router = useRouter();
   const queryClient = useQueryClient();
   const { t, lang, setLanguage } = useTranslation();
@@ -29,7 +25,7 @@ export default function SettingsPage() {
   const [hideAds, setHideAds] = useState(false);
 
   useEffect(() => {
-    if (!native && status === 'unauthenticated') {
+    if (status === 'unauthenticated') {
       router.push('/auth/signin');
     }
     if (session?.user) {
@@ -37,7 +33,7 @@ export default function SettingsPage() {
       setReviewColor(session.user.reviewColor || '#6366f1');
       setHideAds(session.user.hideAds || false);
     }
-  }, [session, status, router, native]);
+  }, [session, status, router]);
 
   const updateProfileMutation = useMutation({
     mutationFn: async (data: { name: string }) => {
@@ -105,8 +101,8 @@ export default function SettingsPage() {
     }
   };
 
-  // Web版のみローディング状態を表示
-  if (!native && status === 'loading') {
+  // ローディング状態を表示
+  if (status === 'loading') {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <Loading size="lg" />
@@ -125,8 +121,8 @@ export default function SettingsPage() {
         </div>
 
         <div className="space-y-6">
-          {/* プロフィール設定 (Web版のみ) */}
-          {!native && session && (
+          {/* プロフィール設定 */}
+          {session && (
             <Card className="p-6">
               <div className="flex items-center gap-2 mb-4">
                 <User className="text-primary-500" size={24} />
@@ -294,8 +290,8 @@ export default function SettingsPage() {
             </div>
           </Card>
 
-          {/* 通知設定 (Web版のみ) */}
-          {!native && session && (
+          {/* 通知設定 */}
+          {session && (
             <Card className="p-6">
               <div className="flex items-center gap-2 mb-4">
                 <Bell className="text-accent-500" size={24} />
@@ -386,8 +382,8 @@ export default function SettingsPage() {
             </div>
           </Card>
 
-          {/* 危険なアクション (Web版のみ) */}
-          {!native && session && (
+          {/* 危険なアクション */}
+          {session && (
             <Card className="p-6 border-red-500/50">
               <div className="flex items-center gap-2 mb-4">
                 <Trash2 className="text-red-500" size={24} />

@@ -15,7 +15,6 @@ import PostsList from '@/components/posts/PostsList';
 import { GameData } from '@/lib/steam-client';
 import SteamReviews from '@/components/games/SteamReviews';
 import { toast } from 'react-hot-toast';
-import { isNative } from '@/lib/platform';
 
 interface GameDetailClientProps {
   game: GameData;
@@ -24,9 +23,7 @@ interface GameDetailClientProps {
 type ReviewTab = 'community' | 'steam';
 
 export default function GameDetailClient({ game }: GameDetailClientProps) {
-  const native = isNative();
-  const { data: sessionData } = useSession();
-  const session = native ? null : sessionData;
+  const { data: session } = useSession();
   const queryClient = useQueryClient();
   const [showCreatePost, setShowCreatePost] = useState(false);
   const [reviewTab, setReviewTab] = useState<ReviewTab>('community');

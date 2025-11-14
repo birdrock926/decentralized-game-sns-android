@@ -19,22 +19,19 @@ interface Notification {
 }
 
 export default function Header() {
-  const native = isNative();
-  // Android版では認証機能を無効化（静的ビルドのためAPIが使用できない）
-  const { data: sessionData } = useSession();
-  const session = native ? null : sessionData;
+  const { data: session } = useSession();
   const { t } = useTranslation();
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
 
-  // Fetch notifications to check for unread ones (Android版では無効化)
+  // Fetch notifications to check for unread ones
   const { data: notifications } = useQuery<Notification[]>({
     queryKey: ['notifications'],
     queryFn: async () => {
       const response = await apiClient.get('/api/notifications');
       return response.data;
     },
-    enabled: !!session && !native,
+    enabled: !!session,
   });
 
   const hasUnreadNotifications = notifications?.some(n => !n.isRead) || false;
