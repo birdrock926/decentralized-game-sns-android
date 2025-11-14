@@ -14,6 +14,7 @@ import CreatePostModal from '@/components/posts/CreatePostModal';
 import PostsList from '@/components/posts/PostsList';
 import { GameData } from '@/lib/steam-client';
 import SteamReviews from '@/components/games/SteamReviews';
+import ImageViewer from '@/components/ui/ImageViewer';
 import { toast } from 'react-hot-toast';
 
 interface GameDetailClientProps {
@@ -27,6 +28,8 @@ export default function GameDetailClient({ game }: GameDetailClientProps) {
   const queryClient = useQueryClient();
   const [showCreatePost, setShowCreatePost] = useState(false);
   const [reviewTab, setReviewTab] = useState<ReviewTab>('community');
+  const [showImageViewer, setShowImageViewer] = useState(false);
+  const [selectedImageIndex, setSelectedImageIndex] = useState(0);
 
   // 投稿数を取得してデフォルトタブを決定
   const { data: posts } = useQuery<any[]>({
@@ -299,12 +302,13 @@ export default function GameDetailClient({ game }: GameDetailClientProps) {
               <div className="px-6 pb-6">
                 <h3 className="text-lg font-semibold mb-3">スクリーンショット</h3>
                 <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-                  {game.screenshots.slice(0, 8).map((screenshot) => (
-                    <a
+                  {game.screenshots.slice(0, 8).map((screenshot, index) => (
+                    <button
                       key={screenshot.id}
-                      href={screenshot.full}
-                      target="_blank"
-                      rel="noopener noreferrer"
+                      onClick={() => {
+                        setSelectedImageIndex(index);
+                        setShowImageViewer(true);
+                      }}
                       className="relative group rounded-lg overflow-hidden aspect-video block"
                     >
                       <Image
@@ -313,8 +317,26 @@ export default function GameDetailClient({ game }: GameDetailClientProps) {
                         fill
                         className="object-cover group-hover:scale-105 transition-transform duration-200"
                       />
-                      <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors duration-200" />
-                    </a>
+                      <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors duration-200 flex items-center justify-center">
+                        <div className="opacity-0 group-hover:opacity-100 transition-opacity">
+                          <div className="w-12 h-12 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center">
+                            <svg
+                              className="w-6 h-6 text-white"
+                              fill="none"
+                              stroke="currentColor"
+                              viewBox="0 0 24 24"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7"
+                              />
+                            </svg>
+                          </div>
+                        </div>
+                      </div>
+                    </button>
                   ))}
                 </div>
               </div>
@@ -357,6 +379,16 @@ export default function GameDetailClient({ game }: GameDetailClientProps) {
             game={game}
             isOpen={showCreatePost}
             onClose={() => setShowCreatePost(false)}
+          />
+        )}
+
+        {/* Image Viewer */}
+        {Array.isArray(game.screenshots) && game.screenshots.length > 0 && (
+          <ImageViewer
+            images={game.screenshots}
+            initialIndex={selectedImageIndex}
+            isOpen={showImageViewer}
+            onClose={() => setShowImageViewer(false)}
           />
         )}
       </div>
