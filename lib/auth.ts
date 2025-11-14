@@ -4,16 +4,32 @@ import GoogleProvider from "next-auth/providers/google";
 import TwitterProvider from "next-auth/providers/twitter";
 import { prisma } from "@/lib/prisma";
 
+// Validate environment variables
+const googleClientId = process.env.GOOGLE_CLIENT_ID;
+const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET;
+const twitterClientId = process.env.TWITTER_CLIENT_ID;
+const twitterClientSecret = process.env.TWITTER_CLIENT_SECRET;
+
+if (!googleClientId || !googleClientSecret) {
+  console.warn('⚠️  Google OAuth credentials are not configured. Google login will not work.');
+  console.warn('   Please set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in your .env file.');
+}
+
+if (!twitterClientId || !twitterClientSecret) {
+  console.warn('⚠️  Twitter OAuth credentials are not configured. Twitter login will not work.');
+  console.warn('   Please set TWITTER_CLIENT_ID and TWITTER_CLIENT_SECRET in your .env file.');
+}
+
 export const authOptions: NextAuthOptions = {
   adapter: PrismaAdapter(prisma),
   providers: [
     GoogleProvider({
-      clientId: process.env.GOOGLE_CLIENT_ID || "",
-      clientSecret: process.env.GOOGLE_CLIENT_SECRET || "",
+      clientId: googleClientId || "",
+      clientSecret: googleClientSecret || "",
     }),
     TwitterProvider({
-      clientId: process.env.TWITTER_CLIENT_ID || "",
-      clientSecret: process.env.TWITTER_CLIENT_SECRET || "",
+      clientId: twitterClientId || "",
+      clientSecret: twitterClientSecret || "",
       version: "2.0",
     }),
   ],
