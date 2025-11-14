@@ -7,20 +7,24 @@ import Card from '@/components/ui/Card';
 import { useSession } from 'next-auth/react';
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { isNative } from '@/lib/platform';
 
 export default function Home() {
-  const { data: session, status } = useSession();
+  const native = isNative();
+  const { data: sessionData, status: sessionStatus } = useSession();
+  const session = native ? null : sessionData;
+  const status = native ? 'unauthenticated' : sessionStatus;
   const router = useRouter();
 
-  // Redirect authenticated users to feed
+  // Redirect authenticated users to feed (Web版のみ)
   useEffect(() => {
-    if (status === 'authenticated') {
+    if (!native && status === 'authenticated') {
       router.push('/feed');
     }
-  }, [status, router]);
+  }, [native, status, router]);
 
-  // Show loading state while checking authentication
-  if (status === 'loading') {
+  // Show loading state while checking authentication (Web版のみ)
+  if (!native && status === 'loading') {
     return null;
   }
 
