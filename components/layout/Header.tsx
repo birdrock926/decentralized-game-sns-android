@@ -21,7 +21,8 @@ interface Notification {
 export default function Header() {
   const native = isNative();
   // Android版では認証機能を無効化（静的ビルドのためAPIが使用できない）
-  const { data: session } = native ? { data: null } : useSession();
+  const { data: sessionData } = useSession();
+  const session = native ? null : sessionData;
   const { t } = useTranslation();
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
