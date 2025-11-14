@@ -11,17 +11,17 @@ if "%BUILD_TARGET%"=="" (
     exit /b 1
 )
 
-echo 📦 Building static files for: %BUILD_TARGET%
+echo [BUILD] Building static files for: %BUILD_TARGET%
 
 REM APIディレクトリを一時的に移動
 if exist "app\api" (
-    echo 🔄 Temporarily moving app\api to .api-backup\
+    echo [INFO] Temporarily moving app\api to .api-backup\
     if exist ".api-backup" rmdir /s /q ".api-backup"
     move "app\api" ".api-backup" >nul
 )
 
 REM 動的ルートページを一時的に移動
-echo 🔄 Temporarily hiding dynamic route pages
+echo [INFO] Temporarily hiding dynamic route pages
 if exist ".dynamic-routes-backup" rmdir /s /q ".dynamic-routes-backup"
 mkdir ".dynamic-routes-backup" >nul 2>&1
 
@@ -54,22 +54,22 @@ for %%p in (app\articles\page.tsx app\sales\page.tsx app\trending\page.tsx) do (
 
 REM ビルド実行
 if "%BUILD_TARGET%"=="web" (
-    echo 🌐 Building for Web ^(Cloudflare Pages^)
+    echo [WEB] Building for Web ^(Cloudflare Pages^)
     set NEXT_PUBLIC_BUILD_TARGET=static-web
     call npm run build
     set BUILD_RESULT=!errorlevel!
 ) else if "%BUILD_TARGET%"=="native" (
-    echo 📱 Building for Native ^(Android/iOS^)
+    echo [NATIVE] Building for Native ^(Android/iOS^)
     set NEXT_PUBLIC_BUILD_TARGET=static-native
     call npm run build
     set BUILD_RESULT=!errorlevel!
 ) else (
-    echo ❌ Invalid target: %BUILD_TARGET%
+    echo [ERROR] Invalid target: %BUILD_TARGET%
     set BUILD_RESULT=1
 )
 
 REM ファイルを復元
-echo 🔄 Restoring app\api and dynamic route pages
+echo [INFO] Restoring app\api and dynamic route pages
 
 if exist ".api-backup" (
     if exist "app\api" rmdir /s /q "app\api"
@@ -89,9 +89,9 @@ if exist ".dynamic-routes-backup" (
 )
 
 if !BUILD_RESULT! neq 0 (
-    echo ❌ Build failed
+    echo [ERROR] Build failed
     exit /b !BUILD_RESULT!
 )
 
-echo ✅ Build completed successfully!
+echo [SUCCESS] Build completed successfully!
 exit /b 0
