@@ -1,11 +1,14 @@
 /**
- * Steam APIクライアント（Android/iOS版）
+ * Steam APIクライアント
  *
- * CapacitorHttpを使用してSteam APIを直接呼び出します。
- * androidScheme: 'https'を使用しているため、CapacitorHttpが必要です。
+ * プラットフォームに応じて呼び出し先を自動切り替え:
+ * - Android/iOS (Capacitor): CapacitorHttpで直接Steam APIを呼び出し（CORS制限なし）
+ * - Web (ブラウザ): Cloudflare Workers経由でSteam APIを呼び出し（CORS対策）
  */
 
+import axios from 'axios';
 import { CapacitorHttp } from '@capacitor/core';
+import { isNative } from './platform';
 
 interface SteamGameDetails {
   appid: number;
@@ -120,6 +123,17 @@ export interface GameData {
 
 export class SteamClient {
   /**
+   * Cloudflare Workers ProxyのURL（Web版のみ使用）
+   */
+  private static getProxyUrl(): string {
+    const url = process.env.NEXT_PUBLIC_STEAM_PROXY_URL;
+    if (!url && !isNative()) {
+      console.warn('NEXT_PUBLIC_STEAM_PROXY_URL is not set. Steam API calls will fail in Web environment.');
+    }
+    return url || '';
+  }
+
+  /**
    * ブラウザ言語を取得してSteam言語コードに変換
    */
   private static getBrowserLanguage(): string {
@@ -165,10 +179,20 @@ export class SteamClient {
    */
   static async getPlayerCount(appId: string): Promise<number | null> {
     try {
-      const response = await CapacitorHttp.get({
-        url: `https://api.steampowered.com/ISteamUserStats/GetNumberOfCurrentPlayers/v1/?appid=${appId}`,
-      });
-      return response.data.response.player_count;
+      // Android/iOS: CapacitorHttpで直接Steam API
+      if (isNative()) {
+        const response = await CapacitorHttp.get({
+          url: `https://api.steampowered.com/ISteamUserStats/GetNumberOfCurrentPlayers/v1/?appid=${appId}`,
+        });
+        return response.data.response.player_count;
+      }
+
+      // Web: Cloudflare Workers経由
+      const proxyUrl = this.getProxyUrl();
+      const response = await axios.get<{ playerCount: number }>(
+        `${proxyUrl}/player-count/${appId}`
+      );
+      return response.data.playerCount;
     } catch (error) {
       console.error('Error fetching Steam player count:', error);
       return null;
@@ -180,27 +204,33 @@ export class SteamClient {
    */
   static async getReviewSummary(appId: string): Promise<ReviewData | null> {
     try {
-      const response = await CapacitorHttp.get({
-        url: `https://store.steampowered.com/appreviews/${appId}?json=1&num_per_page=0`,
-      });
+      // Android/iOS: CapacitorHttpで直接Steam API
+      if (isNative()) {
+        const response = await CapacitorHttp.get({
+          url: `https://store.steampowered.com/appreviews/${appId}?json=1&num_per_page=0`,
+        });
 
-      if (!response.data.success || !response.data.query_summary) {
-        return null;
+        if (!response.data.success || !response.data.query_summary) {
+          return null;
+        }
+
+        const summary = response.data.query_summary;
+        const totalReviews = summary.total_reviews;
+        const totalPositive = summary.total_positive;
+
+        return {
+          score: summary.review_score,
+          scoreDescription: summary.review_score_desc,
+          totalPositive: summary.total_positive,
+          totalNegative: summary.total_negative,
+          totalReviews: totalReviews,
+          positivePercentage:
+            totalReviews > 0 ? Math.round((totalPositive / totalReviews) * 100) : 0,
+        };
       }
 
-      const summary = response.data.query_summary;
-      const totalReviews = summary.total_reviews;
-      const totalPositive = summary.total_positive;
-
-      return {
-        score: summary.review_score,
-        scoreDescription: summary.review_score_desc,
-        totalPositive: summary.total_positive,
-        totalNegative: summary.total_negative,
-        totalReviews: totalReviews,
-        positivePercentage:
-          totalReviews > 0 ? Math.round((totalPositive / totalReviews) * 100) : 0,
-      };
+      // Web: ゲーム詳細から取得するのでnullを返す
+      return null;
     } catch (error) {
       console.error('Error fetching Steam review summary:', error);
       return null;
@@ -229,9 +259,34 @@ export class SteamClient {
         params.append('review_type', reviewType);
       }
 
-      const response = await CapacitorHttp.get({
-        url: `https://store.steampowered.com/appreviews/${appId}?${params.toString()}`,
+      // Android/iOS: CapacitorHttpで直接Steam API
+      if (isNative()) {
+        const response = await CapacitorHttp.get({
+          url: `https://store.steampowered.com/appreviews/${appId}?${params.toString()}`,
+        });
+
+        if (!response.data.success || !response.data.reviews) {
+          return [];
+        }
+
+        return response.data.reviews;
+      }
+
+      // Web: Cloudflare Workers経由
+      const proxyUrl = this.getProxyUrl();
+      const webParams = new URLSearchParams({
+        numPerPage: numPerPage.toString(),
+        language: language,
       });
+
+      if (reviewType !== 'all') {
+        webParams.append('reviewType', reviewType);
+      }
+
+      const response = await axios.get<{
+        success: number;
+        reviews: SteamReview[];
+      }>(`${proxyUrl}/reviews/${appId}?${webParams.toString()}`);
 
       if (!response.data.success || !response.data.reviews) {
         return [];
@@ -280,53 +335,64 @@ export class SteamClient {
         ? this.parseAcceptLanguage(acceptLanguage)
         : this.getBrowserLanguage();
 
-      const [detailsResponse, playerCount, reviews] = await Promise.all([
-        CapacitorHttp.get({
-          url: `https://store.steampowered.com/api/appdetails?appids=${appId}&l=${language}`,
-        }),
-        this.getPlayerCount(appId),
-        this.getReviewSummary(appId),
-      ]);
+      // Android/iOS: CapacitorHttpで直接Steam API
+      if (isNative()) {
+        const [detailsResponse, playerCount, reviews] = await Promise.all([
+          CapacitorHttp.get({
+            url: `https://store.steampowered.com/api/appdetails?appids=${appId}&l=${language}`,
+          }),
+          this.getPlayerCount(appId),
+          this.getReviewSummary(appId),
+        ]);
 
-      const gameData = detailsResponse.data[appId];
+        const gameData = detailsResponse.data[appId];
 
-      if (!gameData || !gameData.success) {
-        return null;
+        if (!gameData || !gameData.success) {
+          return null;
+        }
+
+        const data: SteamGameDetails = gameData.data;
+
+        return {
+          id: appId,
+          platform: 'steam',
+          name: data.name,
+          description: data.short_description,
+          image: data.header_image,
+          currentPlayers: playerCount || undefined,
+          price: data.price_overview?.final_formatted,
+          releaseDate: data.release_date?.date,
+          developer: data.developers?.[0],
+          publisher: data.publishers?.[0],
+          genres: Array.isArray(data.genres) ? data.genres.map((g) => g.description) : [],
+          storeUrl: `https://store.steampowered.com/app/${appId}`,
+          reviews: reviews || undefined,
+          screenshots: Array.isArray(data.screenshots)
+            ? data.screenshots.map((s) => ({
+                id: s.id,
+                thumbnail: s.path_thumbnail,
+                full: s.path_full,
+              }))
+            : [],
+          videos: Array.isArray(data.movies)
+            ? data.movies.map((m) => ({
+                id: m.id,
+                name: m.name,
+                thumbnail: m.thumbnail,
+                webm: m.webm?.max || m.webm?.['480'],
+                mp4: m.mp4?.max || m.mp4?.['480'],
+              }))
+            : [],
+        };
       }
 
-      const data: SteamGameDetails = gameData.data;
+      // Web: Cloudflare Workers経由
+      const proxyUrl = this.getProxyUrl();
+      const response = await axios.get<GameData>(
+        `${proxyUrl}/game-details/${appId}?language=${language}`
+      );
 
-      return {
-        id: appId,
-        platform: 'steam',
-        name: data.name,
-        description: data.short_description,
-        image: data.header_image,
-        currentPlayers: playerCount || undefined,
-        price: data.price_overview?.final_formatted,
-        releaseDate: data.release_date?.date,
-        developer: data.developers?.[0],
-        publisher: data.publishers?.[0],
-        genres: Array.isArray(data.genres) ? data.genres.map((g) => g.description) : [],
-        storeUrl: `https://store.steampowered.com/app/${appId}`,
-        reviews: reviews || undefined,
-        screenshots: Array.isArray(data.screenshots)
-          ? data.screenshots.map((s) => ({
-              id: s.id,
-              thumbnail: s.path_thumbnail,
-              full: s.path_full,
-            }))
-          : [],
-        videos: Array.isArray(data.movies)
-          ? data.movies.map((m) => ({
-              id: m.id,
-              name: m.name,
-              thumbnail: m.thumbnail,
-              webm: m.webm?.max || m.webm?.['480'],
-              mp4: m.mp4?.max || m.mp4?.['480'],
-            }))
-          : [],
-      };
+      return response.data;
     } catch (error) {
       console.error('Error fetching Steam game details:', error);
       return null;
@@ -339,21 +405,33 @@ export class SteamClient {
   static async searchGames(query: string, limit: number = 10): Promise<GameData[]> {
     try {
       const language = this.getBrowserLanguage();
-      const response = await CapacitorHttp.get({
-        url: `https://store.steampowered.com/api/storesearch/?term=${encodeURIComponent(
-          query
-        )}&l=${language}&cc=JP`,
-      });
 
-      const items = response.data.items?.slice(0, limit) || [];
+      // Android/iOS: CapacitorHttpで直接Steam API
+      if (isNative()) {
+        const response = await CapacitorHttp.get({
+          url: `https://store.steampowered.com/api/storesearch/?term=${encodeURIComponent(
+            query
+          )}&l=${language}&cc=JP`,
+        });
 
-      return items.map((item: any) => ({
-        id: item.id.toString(),
-        platform: 'steam' as const,
-        name: item.name,
-        image: item.tiny_image,
-        price: item.price?.final_formatted,
-      }));
+        const items = response.data.items?.slice(0, limit) || [];
+
+        return items.map((item: any) => ({
+          id: item.id.toString(),
+          platform: 'steam' as const,
+          name: item.name,
+          image: item.tiny_image,
+          price: item.price?.final_formatted,
+        }));
+      }
+
+      // Web: Cloudflare Workers経由
+      const proxyUrl = this.getProxyUrl();
+      const response = await axios.get<GameData[]>(
+        `${proxyUrl}/search?query=${encodeURIComponent(query)}&limit=${limit}&language=${language}`
+      );
+
+      return response.data;
     } catch (error) {
       console.error('Steam search error:', error);
       return [];
