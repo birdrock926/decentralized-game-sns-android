@@ -105,7 +105,8 @@ export default function SettingsPage() {
     }
   };
 
-  if (status === 'loading' || !session) {
+  // Web版のみローディング状態を表示
+  if (!native && status === 'loading') {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <Loading size="lg" />
@@ -124,37 +125,39 @@ export default function SettingsPage() {
         </div>
 
         <div className="space-y-6">
-          {/* プロフィール設定 */}
-          <Card className="p-6">
-            <div className="flex items-center gap-2 mb-4">
-              <User className="text-primary-500" size={24} />
-              <h2 className="text-2xl font-bold">{t('settings.profile')}</h2>
-            </div>
-
-            <div className="space-y-4">
-              <Input
-                label={t('settings.displayName')}
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder={t('settings.displayName')}
-              />
-
-              <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">
-                  {t('settings.email')}
-                </label>
-                <p className="text-gray-400">{session.user.email}</p>
+          {/* プロフィール設定 (Web版のみ) */}
+          {!native && session && (
+            <Card className="p-6">
+              <div className="flex items-center gap-2 mb-4">
+                <User className="text-primary-500" size={24} />
+                <h2 className="text-2xl font-bold">{t('settings.profile')}</h2>
               </div>
 
-              <Button
-                variant="primary"
-                onClick={handleUpdateProfile}
-                isLoading={updateProfileMutation.isPending}
-              >
-                {t('settings.updateProfile')}
-              </Button>
-            </div>
-          </Card>
+              <div className="space-y-4">
+                <Input
+                  label={t('settings.displayName')}
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder={t('settings.displayName')}
+                />
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-300 mb-2">
+                    {t('settings.email')}
+                  </label>
+                  <p className="text-gray-400">{session.user.email}</p>
+                </div>
+
+                <Button
+                  variant="primary"
+                  onClick={handleUpdateProfile}
+                  isLoading={updateProfileMutation.isPending}
+                >
+                  {t('settings.updateProfile')}
+                </Button>
+              </div>
+            </Card>
+          )}
 
           {/* プレミアム設定 */}
           <Card className="p-6 border-yellow-500/30">
@@ -291,47 +294,49 @@ export default function SettingsPage() {
             </div>
           </Card>
 
-          {/* 通知設定 */}
-          <Card className="p-6">
-            <div className="flex items-center gap-2 mb-4">
-              <Bell className="text-accent-500" size={24} />
-              <h2 className="text-2xl font-bold">{t('settings.notifications')}</h2>
-            </div>
-
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="font-medium">{t('settings.likeNotifications')}</p>
-                  <p className="text-sm text-gray-400">{t('settings.likeNotificationsDesc')}</p>
-                </div>
-                <label className="relative inline-flex items-center cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={notificationsEnabled}
-                    onChange={(e) => setNotificationsEnabled(e.target.checked)}
-                    className="sr-only peer"
-                  />
-                  <div className="w-11 h-6 bg-gray-700 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-primary-800 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary-600"></div>
-                </label>
+          {/* 通知設定 (Web版のみ) */}
+          {!native && session && (
+            <Card className="p-6">
+              <div className="flex items-center gap-2 mb-4">
+                <Bell className="text-accent-500" size={24} />
+                <h2 className="text-2xl font-bold">{t('settings.notifications')}</h2>
               </div>
 
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="font-medium">{t('settings.systemNotifications')}</p>
-                  <p className="text-sm text-gray-400">{t('settings.systemNotificationsDesc')}</p>
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="font-medium">{t('settings.likeNotifications')}</p>
+                    <p className="text-sm text-gray-400">{t('settings.likeNotificationsDesc')}</p>
+                  </div>
+                  <label className="relative inline-flex items-center cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={notificationsEnabled}
+                      onChange={(e) => setNotificationsEnabled(e.target.checked)}
+                      className="sr-only peer"
+                    />
+                    <div className="w-11 h-6 bg-gray-700 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-primary-800 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary-600"></div>
+                  </label>
                 </div>
-                <label className="relative inline-flex items-center cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={true}
-                    disabled
-                    className="sr-only peer"
-                  />
-                  <div className="w-11 h-6 bg-gray-700 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-primary-800 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary-600"></div>
-                </label>
+
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="font-medium">{t('settings.systemNotifications')}</p>
+                    <p className="text-sm text-gray-400">{t('settings.systemNotificationsDesc')}</p>
+                  </div>
+                  <label className="relative inline-flex items-center cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={true}
+                      disabled
+                      className="sr-only peer"
+                    />
+                    <div className="w-11 h-6 bg-gray-700 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-primary-800 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary-600"></div>
+                  </label>
+                </div>
               </div>
-            </div>
-          </Card>
+            </Card>
+          )}
 
           {/* プライバシーとセキュリティ */}
           <Card className="p-6">
@@ -381,41 +386,43 @@ export default function SettingsPage() {
             </div>
           </Card>
 
-          {/* 危険なアクション */}
-          <Card className="p-6 border-red-500/50">
-            <div className="flex items-center gap-2 mb-4">
-              <Trash2 className="text-red-500" size={24} />
-              <h2 className="text-2xl font-bold text-red-500">{t('settings.dangerZone')}</h2>
-            </div>
-
-            <div className="space-y-4">
-              <div>
-                <Button
-                  variant="ghost"
-                  leftIcon={<LogOut size={20} />}
-                  onClick={() => signOut({ callbackUrl: '/' })}
-                  className="w-full"
-                >
-                  {t('settings.logout')}
-                </Button>
+          {/* 危険なアクション (Web版のみ) */}
+          {!native && session && (
+            <Card className="p-6 border-red-500/50">
+              <div className="flex items-center gap-2 mb-4">
+                <Trash2 className="text-red-500" size={24} />
+                <h2 className="text-2xl font-bold text-red-500">{t('settings.dangerZone')}</h2>
               </div>
 
-              <div>
-                <p className="text-sm text-gray-400 mb-2">
-                  {t('settings.deleteAccountDesc')}
-                </p>
-                <Button
-                  variant="danger"
-                  leftIcon={<Trash2 size={20} />}
-                  onClick={handleDeleteAccount}
-                  isLoading={deleteAccountMutation.isPending}
-                  className="w-full"
-                >
-                  {t('settings.deleteAccount')}
-                </Button>
+              <div className="space-y-4">
+                <div>
+                  <Button
+                    variant="ghost"
+                    leftIcon={<LogOut size={20} />}
+                    onClick={() => signOut({ callbackUrl: '/' })}
+                    className="w-full"
+                  >
+                    {t('settings.logout')}
+                  </Button>
+                </div>
+
+                <div>
+                  <p className="text-sm text-gray-400 mb-2">
+                    {t('settings.deleteAccountDesc')}
+                  </p>
+                  <Button
+                    variant="danger"
+                    leftIcon={<Trash2 size={20} />}
+                    onClick={handleDeleteAccount}
+                    isLoading={deleteAccountMutation.isPending}
+                    className="w-full"
+                  >
+                    {t('settings.deleteAccount')}
+                  </Button>
+                </div>
               </div>
-            </div>
-          </Card>
+            </Card>
+          )}
         </div>
       </div>
     </div>
