@@ -1,6 +1,6 @@
 @echo off
-REM 静的ビルドスクリプト（Windows版）
-REM APIルートを一時的に除外して静的エクスポートを実行
+REM Static build script (Windows version)
+REM Temporarily exclude API routes and perform static export
 
 setlocal enabledelayedexpansion
 
@@ -13,24 +13,24 @@ if "%BUILD_TARGET%"=="" (
 
 echo [BUILD] Building static files for: %BUILD_TARGET%
 
-REM APIディレクトリを一時的に移動
+REM Temporarily move API directory
 if exist "app\api" (
     echo [INFO] Temporarily moving app\api to .api-backup\
     if exist ".api-backup" rmdir /s /q ".api-backup"
     move "app\api" ".api-backup" >nul
 )
 
-REM 動的ルートページを一時的に移動
+REM Temporarily move dynamic route pages
 echo [INFO] Temporarily hiding dynamic route pages
 if exist ".dynamic-routes-backup" rmdir /s /q ".dynamic-routes-backup"
 mkdir ".dynamic-routes-backup" >nul 2>&1
 
-REM 動的ルート（[id]等）を探して移動
+REM Find and move dynamic routes (e.g. [id])
 for /r "app" %%f in (*page.tsx) do (
     set "filepath=%%f"
     echo !filepath! | findstr /C:"[" >nul
     if not errorlevel 1 (
-        REM パスに[が含まれる場合（動的ルート）
+        REM If path contains [ (dynamic route)
         set "relpath=!filepath:%CD%\=!"
         set "relpath=!relpath:app\=!"
         set "backuppath=.dynamic-routes-backup\!relpath!"
@@ -41,7 +41,7 @@ for /r "app" %%f in (*page.tsx) do (
     )
 )
 
-REM force-dynamicを使用しているページを一時的に移動
+REM Temporarily move pages using force-dynamic
 for %%p in (app\articles\page.tsx app\sales\page.tsx app\trending\page.tsx) do (
     if exist "%%p" (
         set "pagepath=%%p"
@@ -52,7 +52,7 @@ for %%p in (app\articles\page.tsx app\sales\page.tsx app\trending\page.tsx) do (
     )
 )
 
-REM ビルド実行
+REM Execute build
 if "%BUILD_TARGET%"=="web" (
     echo [WEB] Building for Web ^(Cloudflare Pages^)
     set NEXT_PUBLIC_BUILD_TARGET=static-web
@@ -68,7 +68,7 @@ if "%BUILD_TARGET%"=="web" (
     set BUILD_RESULT=1
 )
 
-REM ファイルを復元
+REM Restore files
 echo [INFO] Restoring app\api and dynamic route pages
 
 if exist ".api-backup" (
@@ -77,7 +77,7 @@ if exist ".api-backup" (
 )
 
 if exist ".dynamic-routes-backup" (
-    REM バックアップから復元
+    REM Restore from backup
     for /r ".dynamic-routes-backup" %%f in (*page.tsx) do (
         set "filepath=%%f"
         set "relpath=!filepath:%CD%\.dynamic-routes-backup\=!"
