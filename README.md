@@ -1,8 +1,16 @@
-# GameStats - Android/iOS版
+# GameStats
 
-**このリポジトリはAndroid/iOS版（Capacitor）専用です**
+**Steamゲーム統計 & ソーシャルプラットフォーム**
 
-Steamゲームの同接数をリアルタイムで検索し、ゲームの推薦を共有できるソーシャルプラットフォームのネイティブアプリ版です。
+Steamゲームの同接数をリアルタイムで検索し、ゲームの推薦を共有できるソーシャルプラットフォームです。
+
+## 🎯 このリポジトリについて
+
+このリポジトリは以下の3つのビルドターゲットをサポートしています：
+
+- **Web版**: Cloudflare Pages用静的サイト（`npm run build:web`）
+- **Native版**: Android/iOS アプリ（`npm run build:native`）
+- **APIサーバー**: 自宅サーバー用バックエンド（`npm run build:api`）
 
 ## 📱 Android/iOS版の特徴
 
@@ -104,9 +112,66 @@ static async searchGames(query: string): Promise<GameData[]> {
 
 ## 📚 ドキュメント
 
-- [`GETTING_STARTED.md`](./GETTING_STARTED.md) - 完全セットアップガイド
+### セットアップガイド
+
+| ドキュメント | 対象 | 説明 |
+|------------|------|------|
+| [`GETTING_STARTED.md`](./GETTING_STARTED.md) | **開発者** | 開発環境のセットアップ（初めての方はこちら） |
+| [`HOME_SERVER_SETUP.md`](./HOME_SERVER_SETUP.md) | **本番環境** | 本番環境デプロイガイド（セキュリティ対策含む）⭐ |
+| [`DEVELOPMENT.md`](./DEVELOPMENT.md) | **開発者** | 詳細な開発ガイド、ビルド手順 |
+
+### 専門ガイド
+
 - [`docs/ANDROID_APP_GUIDE.md`](./docs/ANDROID_APP_GUIDE.md) - Androidアプリ化詳細ガイド
 - [`docs/AD_INTEGRATION.md`](./docs/AD_INTEGRATION.md) - AdMob広告統合ガイド
+
+---
+
+## 🔒 セキュリティ
+
+**本番環境にデプロイする前に必ずお読みください**
+
+本番環境では以下のセキュリティ対策が**必須**です：
+
+### 必須項目
+
+1. **強力な秘密鍵の使用**
+   ```bash
+   # 以下のコマンドで生成
+   openssl rand -base64 32
+   ```
+   - `NEXTAUTH_SECRET`: 認証用秘密鍵
+   - `CRON_SECRET`: CRON API認証用（trending-games更新）
+   - データベースパスワード: 32文字以上
+
+2. **デフォルト値の禁止**
+   - ❌ `change-me-in-production` は絶対に使用しない
+   - ❌ `your-secret-key` などのプレースホルダーは置き換える
+
+3. **環境変数ファイルの権限**
+   ```bash
+   chmod 600 .env
+   ```
+
+4. **データベースの保護**
+   - PostgreSQLはローカル接続のみ許可
+   - 定期的なバックアップの自動化
+
+詳細は [`HOME_SERVER_SETUP.md`](./HOME_SERVER_SETUP.md) の「本番環境セキュリティ対策」セクションを参照してください。
+
+### セキュリティチェックリスト
+
+デプロイ前に以下を確認：
+
+- [ ] `NEXTAUTH_SECRET` が強力なランダム文字列
+- [ ] `CRON_SECRET` が設定されている
+- [ ] `.env` ファイルの権限が `600`
+- [ ] デフォルトのパスワード・秘密鍵を全て変更
+- [ ] PostgreSQLが外部からアクセス不可
+- [ ] ファイアウォール（ufw）が有効
+- [ ] データベースバックアップが自動化されている
+
+---
 
 ## ライセンス
 
