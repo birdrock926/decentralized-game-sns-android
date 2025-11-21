@@ -63,23 +63,35 @@ export async function GET(
             id: true,
             name: true,
             image: true,
+            isPremium: true,
+            reviewColor: true,
+            badges: {
+              include: { badge: true },
+              orderBy: [
+                { badge: { sortOrder: 'asc' } },
+                { awardedAt: 'desc' },
+              ],
+              take: 3,
+            },
           },
         },
-        _count: {
-          select: {
-            likes: true,
-          },
-        },
-        likes: session?.user
-          ? {
-              where: {
-                userId: session.user.id,
-              },
+        postTags: {
+          include: {
+            tag: {
               select: {
                 id: true,
+                name: true,
+                slug: true,
               },
-            }
-          : false,
+            },
+          },
+        },
+        reactions: {
+          select: {
+            type: true,
+            userId: true,
+          },
+        },
       },
     });
 
@@ -87,13 +99,39 @@ export async function GET(
       return NextResponse.json({ error: 'Post not found' }, { status: 404 });
     }
 
-    const postWithLike = {
-      ...post,
-      isLiked: session?.user ? (post.likes as any[]).length > 0 : false,
-      likes: undefined,
+    const reactionCounts: Record<string, number> = {};
+    post.reactions.forEach((reaction) => {
+      reactionCounts[reaction.type] = (reactionCounts[reaction.type] || 0) + 1;
+    });
+
+    const userReaction = session?.user
+      ? post.reactions.find((reaction) => reaction.userId === session.user.id)?.type || null
+      : null;
+
+    const { reactions, postTags, user, ...rest } = post as any;
+    const authorBadges = user?.badges?.map((badgeRelation: any) => badgeRelation.badge) || [];
+    const likesCount = reactionCounts['like'] || 0;
+
+    const transformed = {
+      ...rest,
+      user: user
+        ? {
+            id: user.id,
+            name: user.name,
+            image: user.image,
+            isPremium: user.isPremium,
+            reviewColor: user.reviewColor,
+          }
+        : null,
+      tags: postTags.map((pt: any) => pt.tag),
+      reactionCounts,
+      userReaction,
+      isLiked: userReaction === 'like',
+      _count: { likes: likesCount },
+      authorBadges,
     };
 
-    return NextResponse.json(postWithLike);
+    return NextResponse.json(transformed);
   } catch (error) {
     console.error('Get post error:', error);
     return NextResponse.json({ error: 'Failed to fetch post' }, { status: 500 });

@@ -8,34 +8,37 @@ import { RateLimitPresets } from '@/lib/rate-limit';
 
 export const dynamic = 'force-dynamic';
 
+const supportedLanguages = ['ja', 'en', 'ko', 'zh-CN', 'zh-TW', 'fr', 'de', 'es', 'pt', 'ru'] as const;
+type SupportedLanguage = (typeof supportedLanguages)[number];
+
+function normalizeLanguage(lang: string | null): SupportedLanguage {
+  const lowered = (lang || '').toLowerCase();
+  if (lowered.startsWith('ja')) return 'ja';
+  if (lowered.startsWith('en')) return 'en';
+  if (lowered.startsWith('ko')) return 'ko';
+  if (lowered.startsWith('zh-cn')) return 'zh-CN';
+  if (lowered.startsWith('zh-tw') || lowered.startsWith('zh-hk')) return 'zh-TW';
+  if (lowered.startsWith('fr')) return 'fr';
+  if (lowered.startsWith('de')) return 'de';
+  if (lowered.startsWith('es')) return 'es';
+  if (lowered.startsWith('pt')) return 'pt';
+  if (lowered.startsWith('ru')) return 'ru';
+  return 'ja';
+}
+
 const createPostSchema = z.object({
   gameId: z.string(),
   gameName: z.string(),
   gameImage: z.string().optional(),
   platform: z.enum(['steam']),
   title: z.string().min(1).max(100),
-  content: z.string().min(1).max(2000), // 最小文字数制限を10文字から1文字に変更
+  content: z.string().min(1).max(2000),
   rating: z.number().min(1).max(5).optional(),
   tags: z.array(z.string()).max(10).optional(), // Tag names
   isAnonymous: z.boolean().optional(),
   anonymousName: z.string().min(1).max(50).optional(),
+  language: z.enum(supportedLanguages).optional(),
 });
-
-// Get client IP address
-function getClientIp(request: NextRequest): string {
-  const forwarded = request.headers.get('x-forwarded-for');
-  const realIp = request.headers.get('x-real-ip');
-
-  if (forwarded) {
-    return forwarded.split(',')[0].trim();
-  }
-
-  if (realIp) {
-    return realIp;
-  }
-
-  return 'unknown';
-}
 
 // Create or get tag by name (with transaction support)
 async function getOrCreateTag(name: string, tx?: any) {
@@ -64,6 +67,9 @@ async function handleCreatePost(request: NextRequest) {
     const session = await getServerSession(authOptions);
     const body = await request.json();
     const validatedData = createPostSchema.parse(body);
+    const resolvedLanguage = normalizeLanguage(
+      validatedData.language || request.headers.get('accept-language')
+    );
 
     // Check if anonymous or authenticated
     const isAnonymous = validatedData.isAnonymous || !session?.user;
@@ -78,7 +84,7 @@ async function handleCreatePost(request: NextRequest) {
       priorityBoost = 10; // Premium users get +10 priority boost
     }
 
-    // Use transaction for consistency with increased timeout (15 seconds)
+    // Use transaction for consistency
     const result = await prisma.$transaction(async (tx) => {
       // Create post
       const post = await tx.post.create({
@@ -91,35 +97,18 @@ async function handleCreatePost(request: NextRequest) {
           title: validatedData.title,
           content: validatedData.content,
           rating: validatedData.rating,
+          language: resolvedLanguage,
           isAnonymous,
           anonymousName: isAnonymous ? (validatedData.anonymousName || 'Anonymous') : null,
           priorityBoost,
-        },
-        include: {
-          user: {
-            select: {
-              id: true,
-              name: true,
-              image: true,
-              isPremium: true,
-              reviewColor: true,
-            },
-          },
-          _count: {
-            select: {
-              likes: true,
-            },
-          },
         },
       });
 
       // Handle tags
       if (validatedData.tags && validatedData.tags.length > 0) {
         for (const tagName of validatedData.tags) {
-          // Use transaction context for tag operations
           const tag = await getOrCreateTag(tagName, tx);
 
-          // Create PostTag relation
           await tx.postTag.create({
             data: {
               postId: post.id,
@@ -127,7 +116,6 @@ async function handleCreatePost(request: NextRequest) {
             },
           });
 
-          // Increment tag count
           await tx.tag.update({
             where: { id: tag.id },
             data: { count: { increment: 1 } },
@@ -144,8 +132,6 @@ async function handleCreatePost(request: NextRequest) {
       }
 
       return post;
-    }, {
-      timeout: 15000, // 15 seconds timeout
     });
 
     return NextResponse.json(result);
@@ -167,6 +153,7 @@ export async function GET(request: NextRequest) {
     const platform = searchParams.get('platform');
     const userId = searchParams.get('userId');
     const tag = searchParams.get('tag'); // Tag slug
+    const language = searchParams.get('language');
     const limit = parseInt(searchParams.get('limit') || '50', 10);
 
     const where: any = {
@@ -176,6 +163,17 @@ export async function GET(request: NextRequest) {
     if (gameId) where.gameId = gameId;
     if (platform) where.platform = platform;
     if (userId) where.userId = userId;
+
+    const andFilters: any[] = [];
+    if (language && language !== 'all') {
+      const normalized = normalizeLanguage(language);
+      andFilters.push({
+        OR: [
+          { language: normalized },
+          { language: null },
+        ],
+      });
+    }
 
     // Tag filtering
     if (tag) {
@@ -188,6 +186,10 @@ export async function GET(request: NextRequest) {
       };
     }
 
+    if (andFilters.length > 0) {
+      where.AND = andFilters;
+    }
+
     const posts = await prisma.post.findMany({
       where,
       include: {
@@ -198,6 +200,14 @@ export async function GET(request: NextRequest) {
             image: true,
             isPremium: true,
             reviewColor: true,
+            badges: {
+              include: { badge: true },
+              orderBy: [
+                { badge: { sortOrder: 'asc' } },
+                { awardedAt: 'desc' },
+              ],
+              take: 3,
+            },
           },
         },
         postTags: {
@@ -211,21 +221,12 @@ export async function GET(request: NextRequest) {
             },
           },
         },
-        _count: {
+        reactions: {
           select: {
-            likes: true,
+            type: true,
+            userId: true,
           },
         },
-        likes: session?.user
-          ? {
-              where: {
-                userId: session.user.id,
-              },
-              select: {
-                id: true,
-              },
-            }
-          : false,
       },
       orderBy: [
         {
@@ -239,15 +240,41 @@ export async function GET(request: NextRequest) {
     });
 
     // Transform response
-    const postsWithLikes = posts.map((post) => ({
-      ...post,
-      isLiked: session?.user ? (post.likes as any[]).length > 0 : false,
-      likes: undefined, // Remove the likes array from response
-      tags: post.postTags.map((pt) => pt.tag), // Flatten tags
-      postTags: undefined, // Remove postTags from response
-    }));
+    const postsWithMeta = posts.map((post) => {
+      const reactionCounts: Record<string, number> = {};
+      post.reactions.forEach((reaction) => {
+        reactionCounts[reaction.type] = (reactionCounts[reaction.type] || 0) + 1;
+      });
 
-    return NextResponse.json(postsWithLikes);
+      const userReaction = session?.user
+        ? post.reactions.find((reaction) => reaction.userId === session.user.id)?.type || null
+        : null;
+
+      const { reactions, postTags, user, ...rest } = post as any;
+      const authorBadges = user?.badges?.map((badgeRelation: any) => badgeRelation.badge) || [];
+      const likesCount = reactionCounts['like'] || 0;
+
+      return {
+        ...rest,
+        user: user
+          ? {
+              id: user.id,
+              name: user.name,
+              image: user.image,
+              isPremium: user.isPremium,
+              reviewColor: user.reviewColor,
+            }
+          : null,
+        tags: postTags.map((pt: any) => pt.tag),
+        reactionCounts,
+        userReaction,
+        isLiked: userReaction === 'like',
+        _count: { likes: likesCount },
+        authorBadges,
+      };
+    });
+
+    return NextResponse.json(postsWithMeta);
   } catch (error) {
     console.error('Get posts error:', error);
     return NextResponse.json({ error: 'Failed to fetch posts' }, { status: 500 });

@@ -50,6 +50,8 @@ model User {
   subscriptions PremiumSubscription[]
   wishlists     Wishlist[]
   articles      Article[]
+  reactions     Reaction[]
+  badges        UserBadge[]
 
   @@index([email])
   @@index([role])
@@ -104,6 +106,7 @@ model Post {
   gameName      String
   gameImage     String?
   platform      String // "steam" or "itch"
+  language      String? // IETF language tag of client at post time
   title         String
   content       String
   rating        Int? // 1-5 stars
@@ -121,10 +124,12 @@ model Post {
   likes    Like[]
   reports  Report[]
   postTags PostTag[]
+  reactions Reaction[]
 
   @@index([userId])
   @@index([gameId])
   @@index([platform])
+  @@index([language])
   @@index([createdAt])
   @@index([isDeleted])
   @@index([isAnonymous])
@@ -148,6 +153,22 @@ model Like {
   @@index([postId])
   @@index([userId])
   @@index([ipAddress])
+}
+
+model Reaction {
+  id        String   @id @default(cuid())
+  userId    String?
+  postId    String
+  type      String
+  createdAt DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post Post  @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, userId])
+  @@index([postId])
+  @@index([userId])
+  @@index([type])
 }
 
 model Report {
@@ -366,4 +387,39 @@ model TrendingGame {
   @@unique([gameId])
   @@index([rank])
   @@index([updatedAt])
+}
+
+model Badge {
+  id          String   @id @default(cuid())
+  code        String   @unique // Stable identifier, e.g., "early-adopter"
+  name        String
+  description String?
+  icon        String? // Emoji or URL to icon asset
+  themeColor  String? // Hex color for UI tint
+  category    String? // Optional grouping
+  isActive    Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  userBadges UserBadge[]
+
+  @@index([category])
+  @@index([isActive])
+}
+
+model UserBadge {
+  id        String   @id @default(cuid())
+  userId    String
+  badgeId   String
+  level     Int      @default(1) // Future: tiered badges
+  awardedAt DateTime @default(now())
+  note      String? // Optional presenter or context
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  badge Badge @relation(fields: [badgeId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, badgeId])
+  @@index([badgeId])
+  @@index([userId, awardedAt])
 }

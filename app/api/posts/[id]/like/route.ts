@@ -3,22 +3,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 
-// Helper to get client IP
-function getClientIp(request: NextRequest): string {
-  const forwarded = request.headers.get('x-forwarded-for');
-  const realIp = request.headers.get('x-real-ip');
-
-  if (forwarded) {
-    return forwarded.split(',')[0].trim();
-  }
-
-  if (realIp) {
-    return realIp;
-  }
-
-  return 'unknown';
-}
-
+// Backward-compatible like endpoint that now proxies to reaction(type "like")
 export async function POST(
   request: NextRequest,
   { params }: { params: { id: string } }
@@ -33,7 +18,6 @@ export async function POST(
     const postId = params.id;
     const userId = session.user.id;
 
-    // Check if post exists
     const post = await prisma.post.findUnique({
       where: { id: postId, isDeleted: false },
     });
@@ -42,47 +26,50 @@ export async function POST(
       return NextResponse.json({ error: 'Post not found' }, { status: 404 });
     }
 
-    // Check if already liked
-    const existingLike = await prisma.like.findFirst({
+    const existingReaction = await prisma.reaction.findUnique({
       where: {
-        userId,
-        postId,
+        postId_userId: {
+          postId,
+          userId,
+        },
       },
     });
 
-    if (existingLike) {
-      // Unlike
-      await prisma.like.delete({
-        where: {
-          id: existingLike.id,
-        },
+    if (existingReaction?.type === 'like') {
+      await prisma.reaction.delete({
+        where: { id: existingReaction.id },
       });
-
       return NextResponse.json({ liked: false });
+    }
+
+    if (existingReaction) {
+      await prisma.reaction.update({
+        where: { id: existingReaction.id },
+        data: { type: 'like' },
+      });
     } else {
-      // Like
-      await prisma.like.create({
+      await prisma.reaction.create({
         data: {
           userId,
           postId,
+          type: 'like',
         },
       });
-
-      // Create notification for post owner (if not anonymous and not self-like)
-      if (post.userId && post.userId !== userId) {
-        await prisma.notification.create({
-          data: {
-            userId: post.userId,
-            type: 'LIKE',
-            title: 'いいねされました',
-            message: `${session.user.name}さんがあなたの投稿にいいねしました`,
-            link: `/posts/${postId}`,
-          },
-        });
-      }
-
-      return NextResponse.json({ liked: true });
     }
+
+    if (post.userId && post.userId !== userId) {
+      await prisma.notification.create({
+        data: {
+          userId: post.userId,
+          type: 'REACTION',
+          title: 'リアクションがありました',
+          message: `${session.user.name}さんがあなたの投稿に👍リアクションしました`,
+          link: `/posts/${postId}`,
+        },
+      });
+    }
+
+    return NextResponse.json({ liked: true });
   } catch (error) {
     console.error('Like post error:', error);
     return NextResponse.json({ error: 'Failed to like post' }, { status: 500 });
