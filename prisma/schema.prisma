@@ -13,21 +13,29 @@ datasource db {
 }
 
 model User {
-  id             String    @id @default(cuid())
-  name           String?
-  email          String?   @unique
-  emailVerified  DateTime?
-  image          String?
-  bio            String? // User bio/description
-  location       String? // User location
-  website        String? // User website URL
-  role           String    @default("USER") // "USER", "ADMIN", "EDITOR"
-  isBanned       Boolean   @default(false)
-  bannedAt       DateTime?
-  bannedReason   String?
-  postsCount     Int       @default(0) // Cache for performance
-  followersCount Int       @default(0) // Cache for performance
-  followingCount Int       @default(0) // Cache for performance
+  id               String    @id @default(cuid())
+  name             String?
+  email            String?   @unique
+  emailVerified    DateTime?
+  image            String?
+  bio              String? // User bio/description
+  location         String? // User location
+  website          String? // User website URL
+  // Social identities
+  discordId        String?   @unique
+  discordUsername  String?
+  steamId          String?   @unique
+  steamProfileUrl  String?
+  showSteamProfile Boolean   @default(false)
+  lineId           String?   @unique
+  lineDisplayName  String?
+  role             String    @default("USER") // "USER", "ADMIN", "EDITOR"
+  isBanned         Boolean   @default(false)
+  bannedAt         DateTime?
+  bannedReason     String?
+  postsCount       Int       @default(0) // Cache for performance
+  followersCount   Int       @default(0) // Cache for performance
+  followingCount   Int       @default(0) // Cache for performance
 
   // Premium features
   isPremium    Boolean   @default(false)
@@ -52,6 +60,7 @@ model User {
   articles      Article[]
   reactions     Reaction[]
   badges        UserBadge[]
+  contactRequests ContactRequest[]
 
   @@index([email])
   @@index([role])
@@ -120,10 +129,10 @@ model Post {
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
-  user     User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  likes    Like[]
-  reports  Report[]
-  postTags PostTag[]
+  user      User?      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  likes     Like[]
+  reports   Report[]
+  postTags  PostTag[]
   reactions Reaction[]
 
   @@index([userId])
@@ -190,6 +199,25 @@ model Report {
   @@index([postId])
   @@index([userId])
   @@index([status])
+}
+
+model ContactRequest {
+  id        String   @id @default(cuid())
+  userId    String?
+  type      String   // "BUG" | "FEATURE" | "ACCOUNT" | "PAYMENT" | "ABUSE" | "OTHER"
+  subject   String
+  message   String
+  status    String   @default("PENDING") // "PENDING" | "OPEN" | "RESOLVED"
+  resolution String?
+  meta      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([status])
+  @@index([createdAt])
+  @@index([userId])
 }
 
 model Notification {

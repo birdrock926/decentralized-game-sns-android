@@ -43,6 +43,8 @@ export async function GET(request: NextRequest) {
         reviewColor: session.user.reviewColor,
         hideAds: session.user.hideAds,
         isBanned: session.user.isBanned,
+        steamProfileUrl: session.user.steamProfileUrl,
+        showSteamProfile: session.user.showSteamProfile,
       },
     });
   } catch (error) {

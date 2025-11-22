@@ -3,7 +3,7 @@
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { Shield, FileText, Flag, Users, Bell } from 'lucide-react';
+import { Shield, FileText, Flag, Users, Bell, Mail } from 'lucide-react';
 import Card from '@/components/ui/Card';
 import Loading from '@/components/ui/Loading';
 import Link from 'next/link';
@@ -78,6 +78,14 @@ export default function AdminPage() {
 
         {/* Admin Actions */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <Link href="/admin/contact">
+            <Card hover className="p-6 text-center">
+              <Mail className="text-primary-500 mx-auto mb-4" size={48} />
+              <h3 className="font-bold text-lg mb-2">問い合わせ</h3>
+              <p className="text-sm text-gray-400">ユーザーからの連絡を確認・対応</p>
+            </Card>
+          </Link>
+
           <Link href="/admin/reports">
             <Card hover className="p-6 text-center">
               <Flag className="text-red-500 mx-auto mb-4" size={48} />

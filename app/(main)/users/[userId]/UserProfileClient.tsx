@@ -23,6 +23,8 @@ interface User {
   followersCount: number;
   followingCount: number;
   isFollowing: boolean;
+  steamProfileUrl?: string | null;
+  showSteamProfile?: boolean;
 }
 
 interface Post {
@@ -154,6 +156,17 @@ export default function UserProfileClient({
                     <MapPin size={16} />
                     {user.location}
                   </div>
+                )}
+                {user.showSteamProfile && user.steamProfileUrl && (
+                  <a
+                    href={user.steamProfileUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-1.5 hover:text-primary-400 transition-colors"
+                  >
+                    <LinkIcon size={16} />
+                    Steam Profile
+                  </a>
                 )}
                 {user.website && (
                   <a

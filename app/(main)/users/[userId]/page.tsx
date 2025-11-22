@@ -24,6 +24,8 @@ interface User {
   followersCount: number;
   followingCount: number;
   isFollowing: boolean;
+  steamProfileUrl?: string | null;
+  showSteamProfile?: boolean;
 }
 
 interface Post {

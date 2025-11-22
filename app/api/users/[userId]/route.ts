@@ -27,6 +27,8 @@ export async function GET(
         postsCount: true,
         followersCount: true,
         followingCount: true,
+        steamProfileUrl: true,
+        showSteamProfile: true,
         // Don't expose email, role, or ban status to others
       },
     });
@@ -51,6 +53,8 @@ export async function GET(
 
     return NextResponse.json({
       ...user,
+      steamProfileUrl:
+        user.showSteamProfile || session?.user?.id === userId ? user.steamProfileUrl : null,
       isFollowing,
     });
   } catch (error) {
@@ -78,7 +82,20 @@ export async function PATCH(
     }
 
     const body = await request.json();
-    const { name, bio, location, website } = body;
+    const { name, bio, location, website, showSteamProfile } = body;
+
+    if (showSteamProfile) {
+      const steamLinked = await prisma.user.findUnique({
+        where: { id: userId },
+        select: { steamProfileUrl: true },
+      });
+      if (!steamLinked?.steamProfileUrl) {
+        return NextResponse.json(
+          { error: 'Steam account is not linked. Link Steam before enabling display.' },
+          { status: 400 }
+        );
+      }
+    }
 
     const updatedUser = await prisma.user.update({
       where: { id: userId },
@@ -87,6 +104,7 @@ export async function PATCH(
         ...(bio !== undefined && { bio }),
         ...(location !== undefined && { location }),
         ...(website !== undefined && { website }),
+        ...(showSteamProfile !== undefined && { showSteamProfile }),
       },
       select: {
         id: true,
@@ -99,6 +117,8 @@ export async function PATCH(
         postsCount: true,
         followersCount: true,
         followingCount: true,
+        steamProfileUrl: true,
+        showSteamProfile: true,
       },
     });
 

@@ -10,6 +10,8 @@ declare module "next-auth" {
       premiumUntil: Date | null;
       reviewColor: string | null;
       hideAds: boolean;
+      steamProfileUrl?: string | null;
+      showSteamProfile?: boolean;
     } & DefaultSession["user"];
   }
 }

@@ -1,40 +1,74 @@
+import type { NextRequest } from "next/server";
 import { NextAuthOptions } from "next-auth";
 import { PrismaAdapter } from "@next-auth/prisma-adapter";
 import GoogleProvider from "next-auth/providers/google";
-import TwitterProvider from "next-auth/providers/twitter";
+import DiscordProvider from "next-auth/providers/discord";
+import LineProvider from "next-auth/providers/line";
+import SteamProvider from "next-auth-steam";
 import { prisma } from "@/lib/prisma";
 
 // Validate environment variables
 const googleClientId = process.env.GOOGLE_CLIENT_ID;
 const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET;
-const twitterClientId = process.env.TWITTER_CLIENT_ID;
-const twitterClientSecret = process.env.TWITTER_CLIENT_SECRET;
+const discordClientId = process.env.DISCORD_CLIENT_ID;
+const discordClientSecret = process.env.DISCORD_CLIENT_SECRET;
+const lineClientId = process.env.LINE_CLIENT_ID;
+const lineClientSecret = process.env.LINE_CLIENT_SECRET;
+const steamSecret = process.env.STEAM_SECRET;
 
 if (!googleClientId || !googleClientSecret) {
-  console.warn('⚠️  Google OAuth credentials are not configured. Google login will not work.');
+  console.warn('[auth] Google OAuth credentials are not configured. Google login will not work.');
   console.warn('   Please set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in your .env file.');
 }
 
-if (!twitterClientId || !twitterClientSecret) {
-  console.warn('⚠️  Twitter OAuth credentials are not configured. Twitter login will not work.');
-  console.warn('   Please set TWITTER_CLIENT_ID and TWITTER_CLIENT_SECRET in your .env file.');
+if (!discordClientId || !discordClientSecret) {
+  console.warn('[auth] Discord OAuth credentials are not configured. Discord login will not work.');
+  console.warn('   Please set DISCORD_CLIENT_ID and DISCORD_CLIENT_SECRET in your .env file.');
 }
 
-export const authOptions: NextAuthOptions = {
+if (!lineClientId || !lineClientSecret) {
+  console.warn('[auth] LINE OAuth credentials are not configured. LINE login will not work.');
+  console.warn('   Please set LINE_CLIENT_ID and LINE_CLIENT_SECRET in your .env file.');
+}
+
+if (!steamSecret) {
+  console.warn('[auth] Steam OpenID credential (STEAM_SECRET) is not configured. Steam login will not work.');
+}
+
+export const buildAuthOptions = (request?: NextRequest): NextAuthOptions => ({
   adapter: PrismaAdapter(prisma),
   providers: [
-    GoogleProvider({
-      clientId: googleClientId || "",
-      clientSecret: googleClientSecret || "",
-    }),
-    TwitterProvider({
-      clientId: twitterClientId || "",
-      clientSecret: twitterClientSecret || "",
-      version: "2.0",
-    }),
-  ],
+    googleClientId && googleClientSecret
+      ? GoogleProvider({
+          clientId: googleClientId,
+          clientSecret: googleClientSecret,
+        })
+      : null,
+    discordClientId && discordClientSecret
+      ? DiscordProvider({
+          clientId: discordClientId,
+          clientSecret: discordClientSecret,
+        })
+      : null,
+    lineClientId && lineClientSecret
+      ? LineProvider({
+          clientId: lineClientId,
+          clientSecret: lineClientSecret,
+        })
+      : null,
+    steamSecret
+      ? SteamProvider(
+          request ?? ({ url: process.env.NEXTAUTH_URL || "http://localhost:3000" } as any),
+          {
+            clientSecret: steamSecret,
+            callbackUrl:
+              process.env.STEAM_CALLBACK_URL ?? `${process.env.NEXTAUTH_URL}/api/auth/callback`,
+          }
+        )
+      : null,
+  ].filter(Boolean),
   callbacks: {
-    async jwt({ token, user, account, trigger }) {
+    async jwt({ token, user, trigger }) {
       // Initial sign in
       if (user) {
         const dbUser = await prisma.user.findUnique({
@@ -50,6 +84,8 @@ export const authOptions: NextAuthOptions = {
             premiumUntil: true,
             reviewColor: true,
             hideAds: true,
+            steamProfileUrl: true,
+            showSteamProfile: true,
           },
         });
 
@@ -64,6 +100,8 @@ export const authOptions: NextAuthOptions = {
           token.premiumUntil = dbUser.premiumUntil;
           token.reviewColor = dbUser.reviewColor;
           token.hideAds = dbUser.hideAds;
+          token.steamProfileUrl = dbUser.steamProfileUrl;
+          token.showSteamProfile = dbUser.showSteamProfile;
         }
       }
 
@@ -82,6 +120,8 @@ export const authOptions: NextAuthOptions = {
             premiumUntil: true,
             reviewColor: true,
             hideAds: true,
+            steamProfileUrl: true,
+            showSteamProfile: true,
           },
         });
 
@@ -93,6 +133,8 @@ export const authOptions: NextAuthOptions = {
           token.premiumUntil = dbUser.premiumUntil;
           token.reviewColor = dbUser.reviewColor;
           token.hideAds = dbUser.hideAds;
+          token.steamProfileUrl = dbUser.steamProfileUrl;
+          token.showSteamProfile = dbUser.showSteamProfile;
         }
       }
 
@@ -110,6 +152,8 @@ export const authOptions: NextAuthOptions = {
         session.user.premiumUntil = token.premiumUntil as Date | null;
         session.user.reviewColor = token.reviewColor as string | null;
         session.user.hideAds = token.hideAds as boolean;
+        session.user.steamProfileUrl = token.steamProfileUrl as string | null | undefined;
+        session.user.showSteamProfile = token.showSteamProfile as boolean | undefined;
       }
       return session;
     },
@@ -127,6 +171,35 @@ export const authOptions: NextAuthOptions = {
       return true;
     },
   },
+  events: {
+    async linkAccount({ user, account, profile }) {
+      if (!account) return;
+      const data: Record<string, any> = {};
+
+      if (account.provider === "steam") {
+        data.steamId = (profile as any)?.steamid || account.providerAccountId;
+        data.steamProfileUrl = (profile as any)?.profileurl || null;
+      }
+
+      if (account.provider === "discord") {
+        data.discordId = account.providerAccountId;
+        const discordProfile = profile as any;
+        data.discordUsername = discordProfile?.global_name || discordProfile?.username || null;
+      }
+
+      if (account.provider === "line") {
+        data.lineId = account.providerAccountId;
+        data.lineDisplayName = (profile as any)?.name || (profile as any)?.displayName || null;
+      }
+
+      if (Object.keys(data).length > 0) {
+        await prisma.user.update({
+          where: { id: user.id },
+          data,
+        });
+      }
+    },
+  },
   pages: {
     signIn: "/auth/signin",
     error: "/auth/error",
@@ -138,4 +211,7 @@ export const authOptions: NextAuthOptions = {
   jwt: {
     maxAge: 30 * 24 * 60 * 60, // 30 days
   },
-};
+});
+
+// Default options for helpers like getServerSession
+export const authOptions: NextAuthOptions = buildAuthOptions();
