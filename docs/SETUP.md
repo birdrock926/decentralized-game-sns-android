@@ -4,10 +4,30 @@ GameStats APIサーバーをUbuntu Server + Cloudflare Tunnelで公開する手�
 
 ---
 
+## アーキテクチャ
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│                      Cloudflare                              │
+├─────────────────────────────────────────────────────────────┤
+│  gamestats.win      → Cloudflare Pages（フロントエンド）     │
+│  api.gamestats.win  → Cloudflare Tunnel（バックエンドAPI）   │
+└─────────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+                    ┌─────────────────┐
+                    │   自宅サーバー    │
+                    │  Ubuntu Server   │
+                    │  + PostgreSQL    │
+                    └─────────────────┘
+```
+
+---
+
 ## 1. 前提条件
 
 - Ubuntu Server 22.04 LTS
-- Cloudflare管理下のドメイン
+- Cloudflare管理下のドメイン（`gamestats.win`）
 - SSH接続可能
 
 ---
@@ -128,21 +148,24 @@ nano .env
 # PostgreSQL
 DATABASE_URL="postgresql://gamestats_user:パスワード@localhost:5432/gamestats_db"
 
-# NextAuth（⚠️ 必ず生成コマンドで作成）
-NEXTAUTH_URL="https://api.yourdomain.com"
-NEXTAUTH_SECRET="$(openssl rand -base64 32)"
+# NextAuth（バックエンドAPIのURL）
+NEXTAUTH_URL="https://api.gamestats.win"
+NEXTAUTH_SECRET="ここにopenssl rand -base64 32の結果を貼る"
 
-# CRON認証（⚠️ 必ず生成コマンドで作成）
-CRON_SECRET="$(openssl rand -base64 32)"
+# CRON認証
+CRON_SECRET="ここにopenssl rand -base64 32の結果を貼る"
 
 # 管理者
 ADMIN_EMAILS="your-email@example.com"
 
-# CORS
-ALLOWED_ORIGINS="https://yourdomain.com,capacitor://localhost"
+# CORS（フロントエンドドメインを許可）
+ALLOWED_ORIGINS="https://gamestats.win,capacitor://localhost"
 
-# アプリURL
-NEXT_PUBLIC_APP_URL="https://yourdomain.com"
+# アプリURL（フロントエンド）
+NEXT_PUBLIC_APP_URL="https://gamestats.win"
+
+# APIのURL（モバイルアプリ用）
+NEXT_PUBLIC_API_URL="https://api.gamestats.win"
 
 # OAuth（使用するものだけ）
 GOOGLE_CLIENT_ID=""
@@ -226,7 +249,7 @@ sudo dpkg -i cloudflared.deb
 ### 7.2 認証とトンネル作成
 ```bash
 cloudflared tunnel login
-cloudflared tunnel create suisen-tunnel
+cloudflared tunnel create gamestats-api
 # 表示されたUUIDを控える
 ```
 
@@ -240,14 +263,14 @@ tunnel: <UUID>
 credentials-file: /home/gamestats/.cloudflared/<UUID>.json
 
 ingress:
-  - hostname: api.yourdomain.com
+  - hostname: api.gamestats.win
     service: http://localhost:3000
   - service: http_status:404
 ```
 
 ### 7.4 DNSルート作成
 ```bash
-cloudflared tunnel route dns suisen-tunnel api.yourdomain.com
+cloudflared tunnel route dns gamestats-api api.gamestats.win
 ```
 
 ### 7.5 サービス化
@@ -259,7 +282,35 @@ sudo systemctl start cloudflared
 
 ---
 
-## 8. 権限まとめ
+## 8. Cloudflare Pages 設定（Web版フロントエンド）
+
+### 8.1 GitHubリポジトリ連携
+
+1. Cloudflare Dashboard → Pages → Create a project
+2. Connect to Git → GitHubリポジトリを選択
+3. Build settings:
+   - Framework preset: `Next.js`
+   - Build command: `npm run build`
+   - Build output directory: `.next`
+
+### 8.2 環境変数設定（Pages側）
+
+Cloudflare Pages → Settings → Environment variables:
+
+| 変数名 | 値 |
+|--------|-----|
+| `NEXT_PUBLIC_API_URL` | `https://api.gamestats.win` |
+| `NEXT_PUBLIC_APP_URL` | `https://gamestats.win` |
+
+### 8.3 カスタムドメイン設定
+
+1. Pages → Custom domains → Add custom domain
+2. `gamestats.win` を追加
+3. DNS設定が自動で追加される
+
+---
+
+## 9. 権限まとめ
 
 | パス | 所有者 | 権限 | 説明 |
 |------|--------|------|------|
@@ -276,20 +327,26 @@ ls -la /opt/suisen/.env
 
 ---
 
-## 9. OAuthコールバックURL
+## 10. OAuthコールバックURL
 
-各プロバイダに登録するURL（`api.yourdomain.com` を置き換え）:
+各プロバイダの開発者コンソールに登録:
 
 | プロバイダ | コールバックURL |
 |-----------|----------------|
-| Google | `https://api.yourdomain.com/api/auth/callback/google` |
-| Discord | `https://api.yourdomain.com/api/auth/callback/discord` |
-| LINE | `https://api.yourdomain.com/api/auth/callback/line` |
-| Steam | `https://api.yourdomain.com/api/auth/callback/steam` |
+| Google | `https://api.gamestats.win/api/auth/callback/google` |
+| Discord | `https://api.gamestats.win/api/auth/callback/discord` |
+| LINE | `https://api.gamestats.win/api/auth/callback/line` |
+| Steam | `https://api.gamestats.win` |
+
+**登録先:**
+- Google: https://console.cloud.google.com/
+- Discord: https://discord.com/developers/applications
+- LINE: https://developers.line.biz/
+- Steam: https://steamcommunity.com/dev/apikey
 
 ---
 
-## 10. デプロイ後の確認
+## 11. デプロイ後の確認
 
 ```bash
 # サービス状態
@@ -300,18 +357,20 @@ sudo systemctl status cloudflared
 sudo journalctl -u suisen --since "10 minutes ago"
 
 # 接続テスト
-curl -I https://api.yourdomain.com/api/health
+curl -I https://api.gamestats.win/api/health
 ```
 
-**動作確認:**
-- [ ] `https://api.yourdomain.com` にアクセスできる
+**動作確認チェックリスト:**
+- [ ] `https://gamestats.win` にアクセスできる（Pages）
+- [ ] `https://api.gamestats.win` にアクセスできる（Tunnel）
 - [ ] OAuth ログインが動作する
 - [ ] 投稿の作成・編集ができる
 
 ---
 
-## 11. 更新手順
+## 12. 更新手順
 
+### バックエンド更新（自宅サーバー）
 ```bash
 sudo su - gamestats
 cd /opt/suisen
@@ -323,9 +382,12 @@ exit
 sudo systemctl restart suisen
 ```
 
+### フロントエンド更新（Pages）
+GitHubにpushすると自動デプロイ
+
 ---
 
-## 12. セキュリティチェックリスト
+## 13. セキュリティチェックリスト
 
 - [ ] `NEXTAUTH_SECRET` が `openssl rand -base64 32` で生成されている
 - [ ] `CRON_SECRET` が設定されている
@@ -337,12 +399,23 @@ sudo systemctl restart suisen
 
 ---
 
-## 13. トラブルシューティング
+## 14. トラブルシューティング
 
 | 症状 | 対処 |
 |------|------|
 | 502 Bad Gateway | `sudo systemctl status suisen` でアプリ状態確認 |
 | DB接続エラー | `.env` の `DATABASE_URL` を確認 |
 | OAuth失敗 | コールバックURLと `NEXTAUTH_URL` が一致しているか確認 |
-| CORS エラー | `ALLOWED_ORIGINS` に本番ドメインが含まれているか確認 |
+| CORS エラー | `ALLOWED_ORIGINS` に `https://gamestats.win` が含まれているか確認 |
 | 権限エラー | `/opt/suisen` の所有者が `gamestats` か確認 |
+| Pages で API 呼び出し失敗 | `NEXT_PUBLIC_API_URL` が設定されているか確認 |
+
+---
+
+## 15. URL一覧
+
+| 用途 | URL |
+|------|-----|
+| Web版（フロントエンド） | https://gamestats.win |
+| バックエンドAPI | https://api.gamestats.win |
+| モバイルアプリからのAPI | https://api.gamestats.win |
