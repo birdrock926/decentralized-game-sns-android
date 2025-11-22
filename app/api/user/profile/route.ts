@@ -10,7 +10,7 @@ const updateProfileSchema = z.object({
   location: z.string().max(50).optional(),
   website: z
     .string()
-    .url('�L����URL����͂��Ă�������')
+    .url('有効なURLを入力してください')
     .max(200)
     .optional()
     .or(z.literal('')),

@@ -33,11 +33,6 @@ export default function SettingsPage() {
       const response = await apiClient.get(`/api/users/${session!.user!.id}`);
       return response.data;
     },
-    onSuccess: (data) => {
-      setName(data.name || '');
-      setBio(data.bio || '');
-      setShowSteamProfile(Boolean(data.showSteamProfile && data.steamProfileUrl));
-    },
   });
 
   const { data: connectionsData, refetch: refetchConnections } = useQuery({
@@ -51,12 +46,23 @@ export default function SettingsPage() {
         showSteamProfile: boolean;
       };
     },
-    onSuccess: (data) => {
-      if (data) {
-        setShowSteamProfile(Boolean(data.showSteamProfile && data.steamProfileUrl));
-      }
-    },
   });
+
+  // Update state when profileData changes
+  useEffect(() => {
+    if (profileData) {
+      setName(profileData.name || '');
+      setBio(profileData.bio || '');
+      setShowSteamProfile(Boolean(profileData.showSteamProfile && profileData.steamProfileUrl));
+    }
+  }, [profileData]);
+
+  // Update state when connectionsData changes
+  useEffect(() => {
+    if (connectionsData) {
+      setShowSteamProfile(Boolean(connectionsData.showSteamProfile && connectionsData.steamProfileUrl));
+    }
+  }, [connectionsData]);
 
   useEffect(() => {
     if (status === 'unauthenticated') {

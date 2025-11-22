@@ -86,9 +86,15 @@ async function fetchGameInfo(appId: string): Promise<{ name: string; image: stri
  */
 export async function POST(request: NextRequest) {
   try {
-    // Simple authentication using secret key
+    // Authentication using secret key from environment variable
     const authHeader = request.headers.get('authorization');
-    const expectedSecret = process.env.TRENDING_UPDATE_SECRET || 'change-me-in-production';
+    const expectedSecret = process.env.CRON_SECRET;
+
+    // Fail if CRON_SECRET is not configured
+    if (!expectedSecret) {
+      console.error('CRON_SECRET is not configured. Please set it in your .env file.');
+      return NextResponse.json({ error: 'Server configuration error' }, { status: 500 });
+    }
 
     if (authHeader !== `Bearer ${expectedSecret}`) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });

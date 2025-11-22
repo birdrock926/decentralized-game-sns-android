@@ -52,10 +52,18 @@ cd /opt/suisen
 cp .env.example .env
 ```
 `.env` を開いて設定（例）:
-```
+```bash
+# データベース
 DATABASE_URL=postgresql://gamestats_user:<pass>@localhost:5432/gamestats
+
+# 認証（⚠️ 必ず強力な秘密鍵を使用）
 NEXTAUTH_URL=https://api.example.com
-NEXTAUTH_SECRET=openssl rand -base64 32 で生成
+NEXTAUTH_SECRET=<openssl rand -base64 32 で生成>
+
+# CRON認証（trending-games更新用、⚠️ 必須）
+CRON_SECRET=<openssl rand -base64 32 で生成>
+
+# OAuth（使用するプロバイダのみ）
 GOOGLE_CLIENT_ID=xxxx.apps.googleusercontent.com
 GOOGLE_CLIENT_SECRET=yyyy
 DISCORD_CLIENT_ID=...
@@ -63,10 +71,23 @@ DISCORD_CLIENT_SECRET=...
 LINE_CLIENT_ID=...
 LINE_CLIENT_SECRET=...
 STEAM_SECRET=steam_web_api_key
+
+# CORS設定
 ALLOWED_ORIGINS=https://api.example.com
 ```
+
+**⚠️ セキュリティ重要事項:**
+```bash
+# 秘密鍵の生成（必ずこのコマンドで生成してください）
+openssl rand -base64 32
+
+# .envファイルの権限を制限
+chmod 600 .env
+```
+
 ポイント:
 - `<your-domain>` をCloudflare管理ドメインに置き換える。
+- **NEXTAUTH_SECRET と CRON_SECRET は必ず強力なランダム文字列を使用**
 - OAuthは持っているプロバイダだけでOK（まずはGoogleだけでも可）。
 - 広告は使わないので AdMob 系 ENV は不要。
 
@@ -191,3 +212,17 @@ sudo systemctl status suisen
 - ALLOWED_ORIGINS: 許可するURLの起点。CORSエラー時に確認
 - NEXTAUTH_URL: 認証の基点URL。リダイレクトURLもこれに揃える
 - ランダム文字列: `openssl rand -base64 32`（Windowsはオンラインジェネレータでも可）
+
+---
+## 15. セキュリティチェックリスト
+
+デプロイ前に以下を確認してください：
+
+- [ ] `NEXTAUTH_SECRET` が強力なランダム文字列（32文字以上）
+- [ ] `CRON_SECRET` が設定されている（trending-games更新用）
+- [ ] `.env` ファイルの権限が `600`（`chmod 600 .env`）
+- [ ] デフォルトのパスワード・秘密鍵をすべて変更
+- [ ] PostgreSQLが外部からアクセス不可（localhost のみ）
+- [ ] ファイアウォール（ufw）が有効
+
+詳細なセキュリティ対策は [`HOME_SERVER_SETUP.md`](../HOME_SERVER_SETUP.md) の「本番環境セキュリティ対策」セクションを参照してください。

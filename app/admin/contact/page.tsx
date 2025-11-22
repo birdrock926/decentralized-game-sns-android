@@ -30,9 +30,9 @@ interface ContactRequest {
   meta?: Record<string, any> | null;
 }
 
-const statusVariant: Record<ContactRequest["status"], "warning" | "info" | "success"> = {
+const statusVariant: Record<ContactRequest["status"], "warning" | "primary" | "success"> = {
   PENDING: "warning",
-  OPEN: "info",
+  OPEN: "primary",
   RESOLVED: "success",
 };
 
@@ -129,7 +129,7 @@ export default function AdminContactPage() {
                     {c.status !== "RESOLVED" && (
                       <Button
                         size="sm"
-                        variant="success"
+                        variant="primary"
                         leftIcon={<Check size={16} />}
                         onClick={() => updateStatus.mutate({ id: c.id, status: "RESOLVED", resolution: "対応完了" })}
                       >
