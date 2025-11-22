@@ -35,6 +35,10 @@ if (!steamSecret) {
   console.warn('[auth] Steam OpenID credential (STEAM_SECRET) is not configured. Steam login will not work.');
 }
 
+if (steamSecret && !process.env.NEXTAUTH_URL) {
+  console.warn('[auth] NEXTAUTH_URL is not configured. Steam login will not work without it.');
+}
+
 export const buildAuthOptions = (request?: NextRequest): NextAuthOptions => ({
   adapter: PrismaAdapter(prisma),
   providers: [
@@ -56,13 +60,12 @@ export const buildAuthOptions = (request?: NextRequest): NextAuthOptions => ({
           clientSecret: lineClientSecret,
         })
       : null,
-    steamSecret
+    steamSecret && process.env.NEXTAUTH_URL
       ? SteamProvider(
-          request ?? ({ url: process.env.NEXTAUTH_URL || "http://localhost:3000" } as any),
+          request ?? ({ url: process.env.NEXTAUTH_URL } as any),
           {
             clientSecret: steamSecret,
-            callbackUrl:
-              process.env.STEAM_CALLBACK_URL ?? `${process.env.NEXTAUTH_URL}/api/auth/callback`,
+            callbackUrl: `${process.env.NEXTAUTH_URL}/api/auth/callback`,
           }
         )
       : null,
