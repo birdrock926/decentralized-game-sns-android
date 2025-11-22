@@ -10,7 +10,6 @@ GameStats APIサーバーをUbuntu Server + Cloudflare Tunnelで公開する手�
 ┌─────────────────────────────────────────────────────────────┐
 │                      Cloudflare                              │
 ├─────────────────────────────────────────────────────────────┤
-│  gamestats.win      → Cloudflare Pages（フロントエンド）     │
 │  api.gamestats.win  → Cloudflare Tunnel（バックエンドAPI）   │
 └─────────────────────────────────────────────────────────────┘
                               │
@@ -148,7 +147,7 @@ nano .env
 # PostgreSQL
 DATABASE_URL="postgresql://gamestats_user:パスワード@localhost:5432/gamestats_db"
 
-# NextAuth（バックエンドAPIのURL）
+# NextAuth
 NEXTAUTH_URL="https://api.gamestats.win"
 NEXTAUTH_SECRET="ここにopenssl rand -base64 32の結果を貼る"
 
@@ -158,11 +157,8 @@ CRON_SECRET="ここにopenssl rand -base64 32の結果を貼る"
 # 管理者
 ADMIN_EMAILS="your-email@example.com"
 
-# CORS（フロントエンドドメインを許可）
-ALLOWED_ORIGINS="https://gamestats.win,capacitor://localhost"
-
-# アプリURL（フロントエンド）
-NEXT_PUBLIC_APP_URL="https://gamestats.win"
+# CORS（モバイルアプリ用）
+ALLOWED_ORIGINS="capacitor://localhost"
 
 # APIのURL（モバイルアプリ用）
 NEXT_PUBLIC_API_URL="https://api.gamestats.win"
@@ -282,35 +278,7 @@ sudo systemctl start cloudflared
 
 ---
 
-## 8. Cloudflare Pages 設定（Web版フロントエンド）
-
-### 8.1 GitHubリポジトリ連携
-
-1. Cloudflare Dashboard → Pages → Create a project
-2. Connect to Git → GitHubリポジトリを選択
-3. Build settings:
-   - Framework preset: `Next.js`
-   - Build command: `npm run build`
-   - Build output directory: `.next`
-
-### 8.2 環境変数設定（Pages側）
-
-Cloudflare Pages → Settings → Environment variables:
-
-| 変数名 | 値 |
-|--------|-----|
-| `NEXT_PUBLIC_API_URL` | `https://api.gamestats.win` |
-| `NEXT_PUBLIC_APP_URL` | `https://gamestats.win` |
-
-### 8.3 カスタムドメイン設定
-
-1. Pages → Custom domains → Add custom domain
-2. `gamestats.win` を追加
-3. DNS設定が自動で追加される
-
----
-
-## 9. 権限まとめ
+## 8. 権限まとめ
 
 | パス | 所有者 | 権限 | 説明 |
 |------|--------|------|------|
@@ -327,7 +295,7 @@ ls -la /opt/suisen/.env
 
 ---
 
-## 10. OAuthコールバックURL
+## 9. OAuthコールバックURL
 
 各プロバイダの開発者コンソールに登録:
 
@@ -346,7 +314,7 @@ ls -la /opt/suisen/.env
 
 ---
 
-## 11. デプロイ後の確認
+## 10. デプロイ後の確認
 
 ```bash
 # サービス状態
@@ -361,16 +329,14 @@ curl -I https://api.gamestats.win/api/health
 ```
 
 **動作確認チェックリスト:**
-- [ ] `https://gamestats.win` にアクセスできる（Pages）
-- [ ] `https://api.gamestats.win` にアクセスできる（Tunnel）
+- [ ] `https://api.gamestats.win` にアクセスできる
 - [ ] OAuth ログインが動作する
-- [ ] 投稿の作成・編集ができる
+- [ ] モバイルアプリからAPI呼び出しができる
 
 ---
 
-## 12. 更新手順
+## 11. 更新手順
 
-### バックエンド更新（自宅サーバー）
 ```bash
 sudo su - gamestats
 cd /opt/suisen
@@ -382,12 +348,9 @@ exit
 sudo systemctl restart suisen
 ```
 
-### フロントエンド更新（Pages）
-GitHubにpushすると自動デプロイ
-
 ---
 
-## 13. セキュリティチェックリスト
+## 12. セキュリティチェックリスト
 
 - [ ] `NEXTAUTH_SECRET` が `openssl rand -base64 32` で生成されている
 - [ ] `CRON_SECRET` が設定されている
@@ -399,23 +362,12 @@ GitHubにpushすると自動デプロイ
 
 ---
 
-## 14. トラブルシューティング
+## 13. トラブルシューティング
 
 | 症状 | 対処 |
 |------|------|
 | 502 Bad Gateway | `sudo systemctl status suisen` でアプリ状態確認 |
 | DB接続エラー | `.env` の `DATABASE_URL` を確認 |
 | OAuth失敗 | コールバックURLと `NEXTAUTH_URL` が一致しているか確認 |
-| CORS エラー | `ALLOWED_ORIGINS` に `https://gamestats.win` が含まれているか確認 |
+| CORS エラー | `ALLOWED_ORIGINS` を確認 |
 | 権限エラー | `/opt/suisen` の所有者が `gamestats` か確認 |
-| Pages で API 呼び出し失敗 | `NEXT_PUBLIC_API_URL` が設定されているか確認 |
-
----
-
-## 15. URL一覧
-
-| 用途 | URL |
-|------|-----|
-| Web版（フロントエンド） | https://gamestats.win |
-| バックエンドAPI | https://api.gamestats.win |
-| モバイルアプリからのAPI | https://api.gamestats.win |
