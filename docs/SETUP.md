@@ -1,228 +1,348 @@
-# Ubuntu Server 向け本番セットアップガイド（Cloudflare Tunnel 前提 / 2025-11）
+# Ubuntu Server 本番セットアップガイド
 
-このリポジトリ `suisen/` を Ubuntu Server で運用し、Cloudflare Tunnel 経由で公開する手順をまとめます。80/443を自宅で開けずに公開したいケースを前提にしています。
-
----
-## 0. 用語ざっくり
-- **Next.js**: WebとAPIを同じプロジェクトで動かす枠組み。`npm run dev` で開発サーバが立つ。
-- **Prisma**: DB操作ツール。`prisma migrate deploy` でPostgreSQLにテーブルを作る。
-- **NextAuth**: Google / Discord / LINE / Steam などでログインする仕組み。
-- **PostgreSQL (PG)**: 本番DBとして使う。Ubuntuに直接インストール。
-- **Cloudflare Tunnel**: Cloudflare経由でローカルのポートを公開する仕組み。自宅グローバルIPを晒さずに公開できる。
-- **ドメイン (<your-domain>)**: 本番URL。例: `api.example.com`（CloudflareでDNS管理している前提）。
-- **ALLOWED_ORIGINS**: 許可するアクセス元。CORSエラー時に確認。
-- **環境変数 (.env)**: DB接続情報や秘密鍵などを入れる設定ファイル。
+GameStats APIサーバーをUbuntu Server + Cloudflare Tunnelで公開する手順。
 
 ---
-## 1. 必要なもの
-- Ubuntu Server 20.04 以降（rootまたはsudo権限あり）
-- Cloudflare管理下のドメイン（例: `api.example.com`）
-- Node.js 18 以上
-- PostgreSQL（ローカルにインストール）
+
+## 1. 前提条件
+
+- Ubuntu Server 22.04 LTS
+- Cloudflare管理下のドメイン
+- SSH接続可能
 
 ---
-## 2. Node.js と必須ツール
+
+## 2. Ubuntu Server 初期設定
+
+### 2.1 システム更新
+```bash
+sudo apt update && sudo apt upgrade -y
+sudo reboot
+```
+
+### 2.2 アプリ用ユーザー作成
+```bash
+# 専用ユーザー作成（rootで実行しない）
+sudo useradd -m -s /bin/bash gamestats
+sudo passwd gamestats
+
+# sudoグループに追加（必要に応じて）
+sudo usermod -aG sudo gamestats
+```
+
+### 2.3 ファイアウォール設定
+```bash
+sudo ufw default deny incoming
+sudo ufw default allow outgoing
+sudo ufw allow ssh
+# ポート80/443は不要（Cloudflare Tunnel使用）
+sudo ufw enable
+sudo ufw status
+```
+
+---
+
+## 3. 必須ソフトウェアのインストール
+
+### 3.1 Node.js 18
 ```bash
 curl -fsSL https://deb.nodesource.com/setup_18.x | sudo -E bash -
-sudo apt-get install -y nodejs build-essential
-node -v   # v18 以上を確認
-npm -v
-sudo apt-get install -y postgresql postgresql-client
+sudo apt install -y nodejs build-essential
+node -v  # v18以上を確認
+```
+
+### 3.2 PostgreSQL
+```bash
+sudo apt install -y postgresql postgresql-contrib
+sudo systemctl enable postgresql
+sudo systemctl start postgresql
 ```
 
 ---
-## 3. PostgreSQL をセットアップ（ローカル）
+
+## 4. PostgreSQL セットアップ
+
+### 4.1 データベースとユーザー作成
 ```bash
-sudo -u postgres createuser gamestats_user -P   # パスワード設定
-sudo -u postgres createdb gamestats -O gamestats_user
+sudo -u postgres psql
 ```
-接続URL（DATABASE_URL）例:
+```sql
+CREATE USER gamestats_user WITH ENCRYPTED PASSWORD '強力なパスワード';
+CREATE DATABASE gamestats_db OWNER gamestats_user;
+GRANT ALL PRIVILEGES ON DATABASE gamestats_db TO gamestats_user;
+\q
 ```
-postgresql://gamestats_user:<pass>@localhost:5432/gamestats
+
+### 4.2 接続確認
+```bash
+psql -U gamestats_user -d gamestats_db -h localhost
+# パスワード入力 → \q で抜ける
 ```
-（外部接続は不要。トンネル経由でWeb/APIのみ公開します）
+
+### 4.3 セキュリティ設定（外部接続禁止）
+```bash
+# PostgreSQLがlocalhostのみリッスンしていることを確認
+sudo grep listen_addresses /etc/postgresql/*/main/postgresql.conf
+# listen_addresses = 'localhost' であればOK
+```
 
 ---
-## 4. ソース配置と .env 作成
+
+## 5. アプリケーションのデプロイ
+
+### 5.1 ディレクトリ作成と権限設定
 ```bash
+# ディレクトリ作成
 sudo mkdir -p /opt/suisen
-sudo chown -R $USER:$USER /opt/suisen
+sudo mkdir -p /opt/suisen/uploads
+
+# 所有者をgamestatsユーザーに
+sudo chown -R gamestats:gamestats /opt/suisen
+
+# 権限設定
+sudo chmod 750 /opt/suisen
+sudo chmod 750 /opt/suisen/uploads
+```
+
+### 5.2 ソースコード配置
+```bash
+# gamestatsユーザーに切り替え
+sudo su - gamestats
 cd /opt/suisen
-# リポジトリを配置してから
+
+# リポジトリをクローン
+git clone https://github.com/birdrock926/suisen.git .
+```
+
+### 5.3 環境変数ファイル作成
+```bash
 cp .env.example .env
-```
-`.env` を開いて設定（例）:
-```bash
-# データベース
-DATABASE_URL=postgresql://gamestats_user:<pass>@localhost:5432/gamestats
-
-# 認証（⚠️ 必ず強力な秘密鍵を使用）
-NEXTAUTH_URL=https://api.example.com
-NEXTAUTH_SECRET=<openssl rand -base64 32 で生成>
-
-# CRON認証（trending-games更新用、⚠️ 必須）
-CRON_SECRET=<openssl rand -base64 32 で生成>
-
-# OAuth（使用するプロバイダのみ）
-GOOGLE_CLIENT_ID=xxxx.apps.googleusercontent.com
-GOOGLE_CLIENT_SECRET=yyyy
-DISCORD_CLIENT_ID=...
-DISCORD_CLIENT_SECRET=...
-LINE_CLIENT_ID=...
-LINE_CLIENT_SECRET=...
-STEAM_SECRET=steam_web_api_key
-
-# CORS設定
-ALLOWED_ORIGINS=https://api.example.com
+chmod 600 .env  # 重要: 所有者のみ読み書き可能
 ```
 
-**⚠️ セキュリティ重要事項:**
+### 5.4 .env を編集
 ```bash
-# 秘密鍵の生成（必ずこのコマンドで生成してください）
+nano .env
+```
+```bash
+# PostgreSQL
+DATABASE_URL="postgresql://gamestats_user:パスワード@localhost:5432/gamestats_db"
+
+# NextAuth（⚠️ 必ず生成コマンドで作成）
+NEXTAUTH_URL="https://api.yourdomain.com"
+NEXTAUTH_SECRET="$(openssl rand -base64 32)"
+
+# CRON認証（⚠️ 必ず生成コマンドで作成）
+CRON_SECRET="$(openssl rand -base64 32)"
+
+# 管理者
+ADMIN_EMAILS="your-email@example.com"
+
+# CORS
+ALLOWED_ORIGINS="https://yourdomain.com,capacitor://localhost"
+
+# アプリURL
+NEXT_PUBLIC_APP_URL="https://yourdomain.com"
+
+# OAuth（使用するものだけ）
+GOOGLE_CLIENT_ID=""
+GOOGLE_CLIENT_SECRET=""
+DISCORD_CLIENT_ID=""
+DISCORD_CLIENT_SECRET=""
+LINE_CLIENT_ID=""
+LINE_CLIENT_SECRET=""
+STEAM_SECRET=""
+```
+
+**秘密鍵の生成:**
+```bash
 openssl rand -base64 32
-
-# .envファイルの権限を制限
-chmod 600 .env
 ```
 
-ポイント:
-- `<your-domain>` をCloudflare管理ドメインに置き換える。
-- **NEXTAUTH_SECRET と CRON_SECRET は必ず強力なランダム文字列を使用**
-- OAuthは持っているプロバイダだけでOK（まずはGoogleだけでも可）。
-- 広告は使わないので AdMob 系 ENV は不要。
-
----
-## 5. 依存インストールとDBマイグレーション
+### 5.5 依存関係インストールとビルド
 ```bash
-cd /opt/suisen
 npm ci
 npx prisma migrate deploy
-```
-（プロキシが邪魔なら `unset HTTP_PROXY HTTPS_PROXY` を一時的に実行）
-
----
-## 6. 本番ビルドと一時起動テスト
-```bash
 npm run build
-npm start   # 一旦手動確認（http://localhost:3000 で動作確認）
 ```
 
 ---
-## 7. cloudflared のセットアップ（Tunnel作成）
-```bash
-sudo apt update && sudo apt install -y cloudflared
-cloudflared tunnel login            # ブラウザでCFに認証
-cloudflared tunnel create suisen-tunnel
-```
-表示された UUID を控えます。
 
-設定ファイル `~/.cloudflared/config.yml` 例:
-```
-tunnel: <UUID>
-credentials-file: /home/<user>/.cloudflared/<UUID>.json
-ingress:
-  - hostname: api.example.com
-    service: http://localhost:3000
-  - service: http_status:404
-```
-DNS ルート作成:
-```bash
-cloudflared tunnel route dns suisen-tunnel api.example.com
-```
-常駐化:
-```bash
-sudo cloudflared service install
-sudo systemctl enable cloudflared
-sudo systemctl start cloudflared
-sudo systemctl status cloudflared
-```
-これで自宅の80/443を開けずに、`https://api.example.com` でトンネル越しにアクセスできます。
+## 6. systemd サービス設定
 
----
-## 8. systemd でアプリを常駐化
-`/etc/systemd/system/suisen.service`:
+### 6.1 サービスファイル作成
+```bash
+sudo nano /etc/systemd/system/suisen.service
 ```
+```ini
 [Unit]
-Description=GameStats Next.js App
-After=network.target
+Description=GameStats Next.js API Server
+After=network.target postgresql.service
 
 [Service]
 Type=simple
-User=www-data
+User=gamestats
+Group=gamestats
 WorkingDirectory=/opt/suisen
 EnvironmentFile=/opt/suisen/.env
 ExecStart=/usr/bin/npm start
 Restart=always
+RestartSec=10
+
+# セキュリティ強化
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/opt/suisen/uploads
+ReadWritePaths=/opt/suisen/.next/cache
 
 [Install]
 WantedBy=multi-user.target
 ```
-有効化:
+
+### 6.2 サービス有効化
 ```bash
 sudo systemctl daemon-reload
 sudo systemctl enable suisen
 sudo systemctl start suisen
 sudo systemctl status suisen
 ```
-（cloudflaredが443終端を担うため、Nginxは不要。ローカル3000をcloudflaredが拾います）
+
+### 6.3 ログ確認
+```bash
+sudo journalctl -u suisen -f
+```
 
 ---
-## 9. デプロイ後のチェック
-- `/auth/signin` でGoogleなど1プロバイダ以上でログインできる
-- プロフィール編集が保存される
-- Steam未連携で表示トグルON → 400（仕様どおり）
-- `/contact` 送信 → `/admin/contact` で確認（管理者）
-- `/api/posts/[id]/report` → `/admin/reports` で確認
-- 管理/編集者で画像アップロードが成功する
+
+## 7. Cloudflare Tunnel 設定
+
+### 7.1 cloudflared インストール
+```bash
+curl -L https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64.deb -o cloudflared.deb
+sudo dpkg -i cloudflared.deb
+```
+
+### 7.2 認証とトンネル作成
+```bash
+cloudflared tunnel login
+cloudflared tunnel create suisen-tunnel
+# 表示されたUUIDを控える
+```
+
+### 7.3 設定ファイル作成
+```bash
+mkdir -p ~/.cloudflared
+nano ~/.cloudflared/config.yml
+```
+```yaml
+tunnel: <UUID>
+credentials-file: /home/gamestats/.cloudflared/<UUID>.json
+
+ingress:
+  - hostname: api.yourdomain.com
+    service: http://localhost:3000
+  - service: http_status:404
+```
+
+### 7.4 DNSルート作成
+```bash
+cloudflared tunnel route dns suisen-tunnel api.yourdomain.com
+```
+
+### 7.5 サービス化
+```bash
+sudo cloudflared service install
+sudo systemctl enable cloudflared
+sudo systemctl start cloudflared
+```
 
 ---
-## 10. 管理者ロール付与
-- 管理画面: `/admin`, `/admin/reports`, `/admin/contact`, `/admin/users`
-- 初期管理者をメールで指定: `.env` の `ADMIN_EMAILS` に `admin@example.com` などカンマ区切りで。
-- 付与されていなければ、DBで `role` を `ADMIN` に手動更新でも可。
+
+## 8. 権限まとめ
+
+| パス | 所有者 | 権限 | 説明 |
+|------|--------|------|------|
+| `/opt/suisen` | gamestats:gamestats | 750 | アプリルート |
+| `/opt/suisen/.env` | gamestats:gamestats | 600 | 秘密鍵含む |
+| `/opt/suisen/uploads` | gamestats:gamestats | 750 | アップロード画像 |
+| `~/.cloudflared/` | gamestats:gamestats | 700 | Tunnel認証情報 |
+
+```bash
+# 権限確認コマンド
+ls -la /opt/suisen/
+ls -la /opt/suisen/.env
+```
 
 ---
-## 11. OAuthコールバックURL（例）
-`api.example.com` をあなたのドメインに置き換えてプロバイダに登録:
-- Google: `https://api.example.com/api/auth/callback/google`
-- Discord: `https://api.example.com/api/auth/callback/discord`
-- LINE: `https://api.example.com/api/auth/callback/line`
-- Steam: `https://api.example.com/api/auth/callback/steam`
+
+## 9. OAuthコールバックURL
+
+各プロバイダに登録するURL（`api.yourdomain.com` を置き換え）:
+
+| プロバイダ | コールバックURL |
+|-----------|----------------|
+| Google | `https://api.yourdomain.com/api/auth/callback/google` |
+| Discord | `https://api.yourdomain.com/api/auth/callback/discord` |
+| LINE | `https://api.yourdomain.com/api/auth/callback/line` |
+| Steam | `https://api.yourdomain.com/api/auth/callback/steam` |
 
 ---
-## 12. よくある詰まりと対処
-- 127.0.0.1:9 → `HTTP_PROXY`/`HTTPS_PROXY` を空にして再実行。
-- DATABASE_URL missing → `.env` を保存したか確認。
-- OAuth callback mismatch → プロバイダのリダイレクトURLを `NEXTAUTH_URL` と同じオリジンに。
-- CORS/401 → `ALLOWED_ORIGINS` に本番ドメインが入っているか、HTTPSでアクセスしているか確認。
-- 画像URLがローカル → `NEXT_PUBLIC_APP_URL` を本番URLに設定して再ビルド。
+
+## 10. デプロイ後の確認
+
+```bash
+# サービス状態
+sudo systemctl status suisen
+sudo systemctl status cloudflared
+
+# ログ
+sudo journalctl -u suisen --since "10 minutes ago"
+
+# 接続テスト
+curl -I https://api.yourdomain.com/api/health
+```
+
+**動作確認:**
+- [ ] `https://api.yourdomain.com` にアクセスできる
+- [ ] OAuth ログインが動作する
+- [ ] 投稿の作成・編集ができる
 
 ---
-## 13. ローカル開発の最短ステップ
-1) `cp .env.example .env` → `DATABASE_URL=file:./dev.db`, `NEXTAUTH_URL=http://localhost:3000`, `NEXTAUTH_SECRET` を設定
-2) `npm install`
-3) `npx prisma migrate dev`
-4) `npm run dev` → http://localhost:3000 で確認
+
+## 11. 更新手順
+
+```bash
+sudo su - gamestats
+cd /opt/suisen
+git pull
+npm ci
+npx prisma migrate deploy
+npm run build
+exit
+sudo systemctl restart suisen
+```
 
 ---
-## 14. 用語まとめ
-- DB: データ保存場所（開発=dev.db、本番=PostgreSQL）
-- パス: ファイル/フォルダの場所（例: `/opt/suisen`）
-- ドメイン: `api.example.com` のようなアクセス名
-- ALLOWED_ORIGINS: 許可するURLの起点。CORSエラー時に確認
-- NEXTAUTH_URL: 認証の基点URL。リダイレクトURLもこれに揃える
-- ランダム文字列: `openssl rand -base64 32`（Windowsはオンラインジェネレータでも可）
+
+## 12. セキュリティチェックリスト
+
+- [ ] `NEXTAUTH_SECRET` が `openssl rand -base64 32` で生成されている
+- [ ] `CRON_SECRET` が設定されている
+- [ ] `.env` の権限が `600`
+- [ ] PostgreSQL が localhost のみリッスン
+- [ ] ufw が有効
+- [ ] SSH が鍵認証のみ（推奨）
+- [ ] デフォルトパスワードをすべて変更済み
 
 ---
-## 15. セキュリティチェックリスト
 
-デプロイ前に以下を確認してください：
+## 13. トラブルシューティング
 
-- [ ] `NEXTAUTH_SECRET` が強力なランダム文字列（32文字以上）
-- [ ] `CRON_SECRET` が設定されている（trending-games更新用）
-- [ ] `.env` ファイルの権限が `600`（`chmod 600 .env`）
-- [ ] デフォルトのパスワード・秘密鍵をすべて変更
-- [ ] PostgreSQLが外部からアクセス不可（localhost のみ）
-- [ ] ファイアウォール（ufw）が有効
-
-詳細なセキュリティ対策は [`HOME_SERVER_SETUP.md`](../HOME_SERVER_SETUP.md) の「本番環境セキュリティ対策」セクションを参照してください。
+| 症状 | 対処 |
+|------|------|
+| 502 Bad Gateway | `sudo systemctl status suisen` でアプリ状態確認 |
+| DB接続エラー | `.env` の `DATABASE_URL` を確認 |
+| OAuth失敗 | コールバックURLと `NEXTAUTH_URL` が一致しているか確認 |
+| CORS エラー | `ALLOWED_ORIGINS` に本番ドメインが含まれているか確認 |
+| 権限エラー | `/opt/suisen` の所有者が `gamestats` か確認 |
