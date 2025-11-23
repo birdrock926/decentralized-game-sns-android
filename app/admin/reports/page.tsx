@@ -16,6 +16,7 @@ import { ja } from 'date-fns/locale';
 
 interface Report {
   id: string;
+  targetType: 'POST' | 'PROFILE';
   reason: string;
   details?: string;
   status: string;
@@ -25,14 +26,20 @@ interface Report {
     name?: string;
     email?: string;
   };
-  post: {
+  post?: {
     id: string;
     title: string;
     user: {
       id: string;
       name?: string;
+      email?: string;
     };
-  };
+  } | null;
+  reportedUser?: {
+    id: string;
+    name?: string;
+    email?: string;
+  } | null;
 }
 
 export default function AdminReportsPage() {
@@ -106,125 +113,208 @@ export default function AdminReportsPage() {
         ) : reports && reports.length > 0 ? (
           <div className="space-y-4">
             {reports.map((report) => (
-              <Card key={report.id} className="p-6">
-                <div className="flex items-start justify-between mb-4">
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2 mb-2">
-                      <h3 className="font-bold text-lg">{report.post.title}</h3>
-                      <Badge
-                        variant={
-                          report.status === 'PENDING'
-                            ? 'warning'
-                            : report.status === 'RESOLVED'
-                            ? 'success'
-                            : 'secondary'
-                        }
-                      >
-                        {report.status}
-                      </Badge>
-                    </div>
-                    <div className="text-sm text-gray-400 mb-2 space-y-1">
-                      <div className="flex items-center gap-2">
-                        <span>投稿者: {report.post.user.name || 'Unknown'}</span>
-                        <code className="text-xs font-mono bg-dark-800 px-1 rounded">{report.post.user.id}</code>
-                        <button
-                          onClick={() => {
-                            navigator.clipboard.writeText(report.post.user.id);
-                            toast.success('投稿者IDをコピーしました');
-                          }}
-                          className="p-0.5 hover:bg-dark-700 rounded"
-                          title="IDをコピー"
-                        >
-                          <Copy size={10} />
-                        </button>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <span>通報者: {report.user.name || report.user.email}</span>
-                        <code className="text-xs font-mono bg-dark-800 px-1 rounded">{report.user.id}</code>
-                        <button
-                          onClick={() => {
-                            navigator.clipboard.writeText(report.user.id);
-                            toast.success('通報者IDをコピーしました');
-                          }}
-                          className="p-0.5 hover:bg-dark-700 rounded"
-                          title="IDをコピー"
-                        >
-                          <Copy size={10} />
-                        </button>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <span>投稿ID:</span>
-                        <code className="text-xs font-mono bg-dark-800 px-1 rounded">{report.post.id}</code>
-                        <button
-                          onClick={() => {
-                            navigator.clipboard.writeText(report.post.id);
-                            toast.success('投稿IDをコピーしました');
-                          }}
-                          className="p-0.5 hover:bg-dark-700 rounded"
-                          title="IDをコピー"
-                        >
-                          <Copy size={10} />
-                        </button>
-                      </div>
-                    </div>
-                    <p className="text-sm text-gray-400 mb-4">
-                      {formatDistanceToNow(new Date(report.createdAt), { addSuffix: true, locale: ja })}
-                    </p>
-                    <div className="bg-dark-900/50 p-4 rounded-lg mb-4">
-                      <p className="text-sm font-medium text-white mb-1">通報理由: {report.reason}</p>
-                      {report.details && <p className="text-sm text-gray-300">{report.details}</p>}
-                    </div>
-                  </div>
-                </div>
+              (() => {
+                const isPostReport = report.targetType === 'POST';
+                const targetOwner = isPostReport ? report.post?.user : report.reportedUser;
+                const targetTitle = isPostReport
+                  ? report.post?.title ?? '削除済みの投稿'
+                  : `${report.reportedUser?.name || report.reportedUser?.email || '不明なユーザー'}のプロフィール`;
+                const targetId = isPostReport ? report.post?.id : report.reportedUser?.id;
 
-                <div className="flex gap-2">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    leftIcon={<Eye size={16} />}
-                    onClick={() => window.open(`/posts/${report.post.id}`, '_blank')}
-                  >
-                    投稿を見る
-                  </Button>
+                return (
+                  <Card key={report.id} className="p-6">
+                    <div className="flex items-start justify-between mb-4">
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2 mb-2 flex-wrap">
+                          <h3 className="font-bold text-lg">{targetTitle}</h3>
+                          <Badge variant="secondary">{isPostReport ? '投稿' : 'プロフィール'}</Badge>
+                          <Badge
+                            variant={
+                              report.status === 'PENDING'
+                                ? 'warning'
+                                : report.status === 'RESOLVED'
+                                ? 'success'
+                                : 'secondary'
+                            }
+                          >
+                            {report.status}
+                          </Badge>
+                        </div>
+                        <div className="text-sm text-gray-400 mb-2 space-y-1">
+                          {isPostReport ? (
+                            <>
+                              <div className="flex items-center gap-2">
+                                <span>投稿者: {targetOwner?.name || 'Unknown'}</span>
+                                {targetOwner?.id && (
+                                  <>
+                                    <code className="text-xs font-mono bg-dark-800 px-1 rounded">{targetOwner.id}</code>
+                                    <button
+                                      onClick={() => {
+                                        navigator.clipboard.writeText(targetOwner.id);
+                                        toast.success('投稿者IDをコピーしました');
+                                      }}
+                                      className="p-0.5 hover:bg-dark-700 rounded"
+                                      title="IDをコピー"
+                                    >
+                                      <Copy size={10} />
+                                    </button>
+                                  </>
+                                )}
+                              </div>
+                              {targetId && (
+                                <div className="flex items-center gap-2">
+                                  <span>投稿ID:</span>
+                                  <code className="text-xs font-mono bg-dark-800 px-1 rounded">{targetId}</code>
+                                  <button
+                                    onClick={() => {
+                                      navigator.clipboard.writeText(targetId);
+                                      toast.success('投稿IDをコピーしました');
+                                    }}
+                                    className="p-0.5 hover:bg-dark-700 rounded"
+                                    title="IDをコピー"
+                                  >
+                                    <Copy size={10} />
+                                  </button>
+                                </div>
+                              )}
+                            </>
+                          ) : (
+                            <div className="flex items-center gap-2">
+                              <span>対象ユーザー: {targetOwner?.name || targetOwner?.email || 'Unknown'}</span>
+                              {targetId && (
+                                <>
+                                  <code className="text-xs font-mono bg-dark-800 px-1 rounded">{targetId}</code>
+                                  <button
+                                    onClick={() => {
+                                      navigator.clipboard.writeText(targetId);
+                                      toast.success('対象ユーザーIDをコピーしました');
+                                    }}
+                                    className="p-0.5 hover:bg-dark-700 rounded"
+                                    title="IDをコピー"
+                                  >
+                                    <Copy size={10} />
+                                  </button>
+                                </>
+                              )}
+                            </div>
+                          )}
+                          <div className="flex items-center gap-2">
+                            <span>通報者: {report.user.name || report.user.email}</span>
+                            <code className="text-xs font-mono bg-dark-800 px-1 rounded">{report.user.id}</code>
+                            <button
+                              onClick={() => {
+                                navigator.clipboard.writeText(report.user.id);
+                                toast.success('通報者IDをコピーしました');
+                              }}
+                              className="p-0.5 hover:bg-dark-700 rounded"
+                              title="IDをコピー"
+                            >
+                              <Copy size={10} />
+                            </button>
+                          </div>
+                        </div>
+                        <p className="text-sm text-gray-400 mb-4">
+                          {formatDistanceToNow(new Date(report.createdAt), { addSuffix: true, locale: ja })}
+                        </p>
+                        <div className="bg-dark-900/50 p-4 rounded-lg mb-4">
+                          <p className="text-sm font-medium text-white mb-1">通報理由: {report.reason}</p>
+                          {report.details && <p className="text-sm text-gray-300">{report.details}</p>}
+                        </div>
+                      </div>
+                    </div>
 
-                  {report.status === 'PENDING' && (
-                    <>
-                      <Button
-                        variant="danger"
-                        size="sm"
-                        leftIcon={<X size={16} />}
-                        onClick={() => {
-                          if (confirm('この投稿を削除しますか？')) {
-                            deletePostMutation.mutate(report.post.id);
-                            updateReportMutation.mutate({
-                              reportId: report.id,
-                              status: 'RESOLVED',
-                              resolution: '投稿を削除しました',
-                            });
-                          }
-                        }}
-                      >
-                        投稿を削除
-                      </Button>
+                    <div className="flex gap-2 flex-wrap">
+                      {isPostReport && report.post ? (
+                        <>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            leftIcon={<Eye size={16} />}
+                            onClick={() => window.open(`/posts/${report.post?.id}`, '_blank')}
+                          >
+                            投稿を見る
+                          </Button>
 
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        leftIcon={<Check size={16} />}
-                        onClick={() => {
-                          updateReportMutation.mutate({
-                            reportId: report.id,
-                            status: 'DISMISSED',
-                            resolution: '問題なしと判断',
-                          });
-                        }}
-                      >
-                        却下
-                      </Button>
-                    </>
-                  )}
-                </div>
-              </Card>
+                          {report.status === 'PENDING' && (
+                            <>
+                              <Button
+                                variant="danger"
+                                size="sm"
+                                leftIcon={<X size={16} />}
+                                onClick={() => {
+                                  if (confirm('この投稿を削除しますか？')) {
+                                    const postId = report.post?.id;
+                                    if (!postId) {
+                                      toast.error('投稿IDを取得できませんでした');
+                                      return;
+                                    }
+                                    deletePostMutation.mutate(postId);
+                                    updateReportMutation.mutate({
+                                      reportId: report.id,
+                                      status: 'RESOLVED',
+                                      resolution: '投稿を削除しました',
+                                    });
+                                  }
+                                }}
+                              >
+                                投稿を削除
+                              </Button>
+
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                leftIcon={<Check size={16} />}
+                                onClick={() => {
+                                  updateReportMutation.mutate({
+                                    reportId: report.id,
+                                    status: 'DISMISSED',
+                                    resolution: '問題なしと判断',
+                                  });
+                                }}
+                              >
+                                却下
+                              </Button>
+                            </>
+                          )}
+                        </>
+                      ) : (
+                        report.status === 'PENDING' && (
+                          <>
+                            <Button
+                              variant="primary"
+                              size="sm"
+                              leftIcon={<Check size={16} />}
+                              onClick={() => {
+                                updateReportMutation.mutate({
+                                  reportId: report.id,
+                                  status: 'RESOLVED',
+                                  resolution: 'プロフィールを確認・対応しました',
+                                });
+                              }}
+                            >
+                              対応済みにする
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              leftIcon={<X size={16} />}
+                              onClick={() => {
+                                updateReportMutation.mutate({
+                                  reportId: report.id,
+                                  status: 'DISMISSED',
+                                  resolution: '問題なしと判断',
+                                });
+                              }}
+                            >
+                              却下
+                            </Button>
+                          </>
+                        )
+                      )}
+                    </div>
+                  </Card>
+                );
+              })()
             ))}
           </div>
         ) : (

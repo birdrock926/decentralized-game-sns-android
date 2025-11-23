@@ -51,7 +51,8 @@ model User {
   sessions      Session[]
   posts         Post[]
   likes         Like[]
-  reports       Report[]
+  reports         Report[]              @relation("Reporter")
+  receivedReports Report[]              @relation("ReportedUser")
   notifications Notification[]
   following     Follow[]              @relation("UserFollows")
   followers     Follow[]              @relation("UserFollowers")
@@ -181,24 +182,29 @@ model Reaction {
 }
 
 model Report {
-  id         String    @id @default(cuid())
-  userId     String
-  postId     String
-  reason     String
-  details    String?
-  status     String    @default("PENDING") // "PENDING", "REVIEWED", "RESOLVED", "DISMISSED"
-  reviewedBy String?
-  reviewedAt DateTime?
-  resolution String?
-  createdAt  DateTime  @default(now())
-  updatedAt  DateTime  @updatedAt
+  id             String    @id @default(cuid())
+  userId         String
+  postId         String?
+  reportedUserId String?
+  targetType     String    @default("POST") // "POST" | "PROFILE"
+  reason         String
+  details        String?
+  status         String    @default("PENDING") // "PENDING", "REVIEWED", "RESOLVED", "DISMISSED"
+  reviewedBy     String?
+  reviewedAt     DateTime?
+  resolution     String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user          User @relation("Reporter", fields: [userId], references: [id], onDelete: Cascade)
+  post          Post? @relation(fields: [postId], references: [id], onDelete: Cascade)
+  reportedUser  User? @relation("ReportedUser", fields: [reportedUserId], references: [id], onDelete: Cascade)
 
   @@index([postId])
+  @@index([reportedUserId])
   @@index([userId])
   @@index([status])
+  @@index([targetType])
 }
 
 model ContactRequest {

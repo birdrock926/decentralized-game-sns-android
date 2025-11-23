@@ -190,6 +190,18 @@ POST /api/posts/[id]/report
 
 **通報理由**: `SPAM`, `HARASSMENT`, `INAPPROPRIATE`, `OTHER`
 
+### プロフィールを通報
+
+```
+POST /api/users/[userId]/report
+```
+
+**認証**: 必須
+
+**リクエストボディ**: 投稿通報と同じ
+
+**備考**: 自分自身は通報できず、同じプロフィールへの保留中通報は1件に制限されます。
+
 ---
 
 ## ユーザー
@@ -509,7 +521,7 @@ DELETE /api/user/connections/[provider]
 | GET | `/api/admin/users` | ユーザー一覧 |
 | POST | `/api/admin/users/[id]/ban` | ユーザーBAN |
 | POST | `/api/admin/users/[id]/unban` | BAN解除 |
-| GET | `/api/admin/reports` | 通報一覧 |
+| GET | `/api/admin/reports` | 通報一覧（投稿・プロフィール） |
 | PATCH | `/api/admin/reports/[id]` | 通報対応 |
 | GET | `/api/admin/contact` | 問い合わせ一覧 |
 | PATCH | `/api/admin/contact/[id]` | 問い合わせ対応 |

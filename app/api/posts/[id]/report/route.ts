@@ -39,6 +39,7 @@ export async function POST(
       where: {
         userId: session.user.id,
         postId,
+        targetType: 'POST',
         status: 'PENDING',
       },
     });
@@ -54,6 +55,7 @@ export async function POST(
       data: {
         userId: session.user.id,
         postId,
+        targetType: 'POST',
         reason: validatedData.reason,
         details: validatedData.details,
       },
