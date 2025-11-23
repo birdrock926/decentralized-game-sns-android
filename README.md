@@ -1,177 +1,153 @@
-# GameStats
+# GameStats API Server
 
-**Steamゲーム統計 & ソーシャルプラットフォーム**
+**モバイルアプリ向けバックエンドAPIサーバー**
 
-Steamゲームの同接数をリアルタイムで検索し、ゲームの推薦を共有できるソーシャルプラットフォームです。
+Android/iOSアプリ「GameStats」のバックエンドAPIを提供します。
 
-## 🎯 このリポジトリについて
+## アーキテクチャ
 
-このリポジトリは以下の3つのビルドターゲットをサポートしています：
+```
+┌─────────────────────────────────────────┐
+│  モバイルアプリ (Android/iOS)            │
+│  Capacitor + React                      │
+└─────────────────┬───────────────────────┘
+                  │ HTTPS
+                  ▼
+┌─────────────────────────────────────────┐
+│  Cloudflare Tunnel                      │
+│  api.gamestats.win                      │
+└─────────────────┬───────────────────────┘
+                  │
+                  ▼
+┌─────────────────────────────────────────┐
+│  自宅サーバー (Ubuntu Server)            │
+│  ├── Next.js API Server (port 3000)     │
+│  ├── PostgreSQL                         │
+│  └── 管理画面 (/admin/*)                 │
+└─────────────────────────────────────────┘
+```
 
-- **Web版**: Cloudflare Pages用静的サイト（`npm run build:web`）
-- **Native版**: Android/iOS アプリ（`npm run build:native`）
-- **APIサーバー**: 自宅サーバー用バックエンド（`npm run build:api`）
+## 主な機能
 
-## 📱 Android/iOS版の特徴
+### API機能
+- **認証**: Google, Discord, LINE, Steam (OAuth 2.0)
+- **投稿**: ゲームレビュー投稿、いいね、リアクション
+- **通知**: プッシュ通知、リアルタイム通知ストリーム
+- **フォロー**: ユーザーフォロー機能
+- **通報**: 投稿通報システム
+- **問い合わせ**: お問い合わせフォーム
 
-- **直接Steam API呼び出し**: WebViewのCORS制限が緩いため、直接Steam APIを呼び出せます
-- **レート制限分散**: 各ユーザーの端末IPから分散してアクセスするため、レート制限を回避
-- **オフライン動作**: 静的ファイルはAPKに梱包されているため、一部機能はオフラインで動作
-- **AdMob統合**: ネイティブ広告、リワード広告、バナー広告に対応
-- **プッシュ通知**: Capacitorプラグインによるプッシュ通知対応
+### 管理機能
+- **ダッシュボード**: `/admin` - 統計概要
+- **投稿管理**: `/admin/posts` - 投稿一覧、削除、復元
+- **ユーザー管理**: `/admin/users` - ユーザー一覧、BAN
+- **通報管理**: `/admin/reports` - 通報対応
+- **問い合わせ管理**: `/admin/contact` - 問い合わせ対応
+- **通知管理**: `/admin/notifications` - 通知送信
 
-## 🚀 セットアップ
+## セットアップ
 
-### 1. 依存関係のインストール
+### 開発環境
 
 ```bash
+# 1. 依存関係インストール
 npm install
-```
 
-### 2. 環境変数の設定
-
-`.env.example`を`.env`にコピーして設定：
-
-```bash
+# 2. 環境変数設定
 cp .env.example .env
+# .envを編集
+
+# 3. データベースセットアップ
+npx prisma migrate dev
+
+# 4. 開発サーバー起動
+npm run dev
 ```
 
-```.env
-# API URL（自宅サーバー）
-NEXT_PUBLIC_API_URL="https://api.yourdomain.com"
+### 本番環境
 
-# NextAuth
-NEXTAUTH_URL="https://api.yourdomain.com"
-NEXTAUTH_SECRET="your-secret-key"
-
-# Google OAuth
-GOOGLE_CLIENT_ID="your-google-client-id"
-GOOGLE_CLIENT_SECRET="your-google-client-secret"
-
-# AdMob IDs
-NEXT_PUBLIC_ADMOB_APP_ID="ca-app-pub-XXXXX~YYYYY"
-NEXT_PUBLIC_ADMOB_NATIVE_ID="ca-app-pub-XXXXX/YYYYYYY1"
-NEXT_PUBLIC_ADMOB_REWARD_ID="ca-app-pub-XXXXX/YYYYYYY2"
-NEXT_PUBLIC_ADMOB_BANNER_ID="ca-app-pub-XXXXX/YYYYYYY3"
-```
-
-### 3. Androidアプリのビルド
+詳細は [`docs/SETUP.md`](./docs/SETUP.md) を参照。
 
 ```bash
-# 静的ファイルをビルド
+# 1. 依存関係インストール
+npm ci
+
+# 2. マイグレーション実行
+npx prisma migrate deploy
+
+# 3. ビルド
 npm run build
 
-# Capacitorで同期
-npx cap sync android
-
-# Android Studioで開く
-npx cap open android
+# 4. 起動
+npm start
 ```
 
-### 4. Android Studioでビルド
+## 環境変数
 
-1. Android Studioが開いたら、「Build」→「Generate Signed Bundle / APK」
-2. APKファイルを生成
-3. 実機またはエミュレーターでテスト
+```bash
+# データベース
+DATABASE_URL="postgresql://user:password@localhost:5432/gamestats_db"
 
-## 📂 プロジェクト構成
+# NextAuth
+NEXTAUTH_URL="https://api.gamestats.win"
+NEXTAUTH_SECRET="openssl rand -base64 32"
 
+# CORS（モバイルアプリ用）
+ALLOWED_ORIGINS="capacitor://localhost"
+
+# API URL
+NEXT_PUBLIC_API_URL="https://api.gamestats.win"
+
+# OAuth（使用するプロバイダのみ）
+GOOGLE_CLIENT_ID=""
+GOOGLE_CLIENT_SECRET=""
+DISCORD_CLIENT_ID=""
+DISCORD_CLIENT_SECRET=""
+LINE_CLIENT_ID=""
+LINE_CLIENT_SECRET=""
+STEAM_SECRET=""
+
+# 管理者
+ADMIN_EMAILS="admin@example.com"
+
+# CRON認証
+CRON_SECRET="openssl rand -base64 32"
 ```
-suisen-native/
-├── app/                    # Next.js App Router
-├── components/            # Reactコンポーネント
-├── lib/
-│   └── steam-client.ts   # Steam API クライアント（直接呼び出し）
-├── android/              # Android プロジェクト
-├── ios/                  # iOS プロジェクト
-└── capacitor.config.ts   # Capacitor 設定
-```
 
-## 🎮 Steam API 呼び出し
+## ドキュメント
 
-Android/iOS版は**直接Steam APIを呼び出します**：
+| ドキュメント | 説明 |
+|------------|------|
+| [`docs/SETUP.md`](./docs/SETUP.md) | 本番環境セットアップ（Ubuntu + Cloudflare Tunnel） |
+| [`docs/API.md`](./docs/API.md) | API エンドポイント一覧 |
+| [`docs/ADMIN.md`](./docs/ADMIN.md) | 管理画面ガイド |
 
-```typescript
-// lib/steam-client.ts
-static async searchGames(query: string): Promise<GameData[]> {
-  const response = await axios.get(
-    `https://store.steampowered.com/api/storesearch/?term=${query}`
-  );
-  return response.data.items;
-}
-```
+## セキュリティ
 
-- **CORS制限なし**: WebViewのため問題なく動作
-- **レート制限回避**: 各端末のIPから分散してアクセス
-- **サーバー負荷ゼロ**: 自宅サーバーでSteam API処理不要
+### 必須事項
 
-## 🔗 関連リポジトリ
+- [ ] `NEXTAUTH_SECRET` を強力なランダム文字列に設定
+- [ ] `CRON_SECRET` を設定
+- [ ] `.env` の権限を `600` に設定
+- [ ] PostgreSQL を localhost のみリッスン
+- [ ] Cloudflare SSL/TLS を Full (strict) に設定
 
-- **Web版**: `suisen-web` - Cloudflare Pages + Workers経由でSteam API
-- **APIサーバー**: `suisen` - 自宅サーバー用（Next.js API Routes + PostgreSQL）
+### OAuth コールバックURL
 
-## 📚 ドキュメント
+| プロバイダ | URL |
+|----------|-----|
+| Google | `https://api.gamestats.win/api/auth/callback/google` |
+| Discord | `https://api.gamestats.win/api/auth/callback/discord` |
+| LINE | `https://api.gamestats.win/api/auth/callback/line` |
+| Steam | `https://api.gamestats.win` |
 
-### セットアップガイド
+## 技術スタック
 
-| ドキュメント | 対象 | 説明 |
-|------------|------|------|
-| [`GETTING_STARTED.md`](./GETTING_STARTED.md) | **開発者** | 開発環境のセットアップ（初めての方はこちら） |
-| [`HOME_SERVER_SETUP.md`](./HOME_SERVER_SETUP.md) | **本番環境** | 本番環境デプロイガイド（セキュリティ対策含む）⭐ |
-| [`DEVELOPMENT.md`](./DEVELOPMENT.md) | **開発者** | 詳細な開発ガイド、ビルド手順 |
-
-### 専門ガイド
-
-- [`docs/ANDROID_APP_GUIDE.md`](./docs/ANDROID_APP_GUIDE.md) - Androidアプリ化詳細ガイド
-- [`docs/AD_INTEGRATION.md`](./docs/AD_INTEGRATION.md) - AdMob広告統合ガイド
-
----
-
-## 🔒 セキュリティ
-
-**本番環境にデプロイする前に必ずお読みください**
-
-本番環境では以下のセキュリティ対策が**必須**です：
-
-### 必須項目
-
-1. **強力な秘密鍵の使用**
-   ```bash
-   # 以下のコマンドで生成
-   openssl rand -base64 32
-   ```
-   - `NEXTAUTH_SECRET`: 認証用秘密鍵
-   - `CRON_SECRET`: CRON API認証用（trending-games更新）
-   - データベースパスワード: 32文字以上
-
-2. **デフォルト値の禁止**
-   - ❌ `change-me-in-production` は絶対に使用しない
-   - ❌ `your-secret-key` などのプレースホルダーは置き換える
-
-3. **環境変数ファイルの権限**
-   ```bash
-   chmod 600 .env
-   ```
-
-4. **データベースの保護**
-   - PostgreSQLはローカル接続のみ許可
-   - 定期的なバックアップの自動化
-
-詳細は [`HOME_SERVER_SETUP.md`](./HOME_SERVER_SETUP.md) の「本番環境セキュリティ対策」セクションを参照してください。
-
-### セキュリティチェックリスト
-
-デプロイ前に以下を確認：
-
-- [ ] `NEXTAUTH_SECRET` が強力なランダム文字列
-- [ ] `CRON_SECRET` が設定されている
-- [ ] `.env` ファイルの権限が `600`
-- [ ] デフォルトのパスワード・秘密鍵を全て変更
-- [ ] PostgreSQLが外部からアクセス不可
-- [ ] ファイアウォール（ufw）が有効
-- [ ] データベースバックアップが自動化されている
-
----
+- **Framework**: Next.js 14 (App Router)
+- **Database**: PostgreSQL + Prisma ORM
+- **Auth**: NextAuth.js
+- **Language**: TypeScript
+- **Styling**: Tailwind CSS
 
 ## ライセンス
 
