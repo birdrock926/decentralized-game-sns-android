@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { useParams } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -12,6 +12,7 @@ import Loading from '@/components/ui/Loading';
 import { formatDistanceToNow } from 'date-fns';
 import { ja } from 'date-fns/locale';
 import apiClient from '@/lib/api-client';
+import DOMPurify from 'dompurify';
 
 
 
@@ -81,16 +82,28 @@ export default function ArticlePage() {
     );
   }
 
+  // Sanitize HTML content to prevent XSS attacks
+  const sanitizedContent = useMemo(() => {
+    if (!article?.content) return '';
+    return DOMPurify.sanitize(article.content, {
+      ALLOWED_TAGS: ['p', 'br', 'strong', 'em', 'u', 's', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
+                     'ul', 'ol', 'li', 'a', 'img', 'blockquote', 'pre', 'code', 'hr', 'table',
+                     'thead', 'tbody', 'tr', 'th', 'td', 'div', 'span'],
+      ALLOWED_ATTR: ['href', 'src', 'alt', 'title', 'class', 'target', 'rel'],
+      ALLOW_DATA_ATTR: false,
+    });
+  }, [article?.content]);
+
   const renderContentWithAds = () => {
     if (!article.adPositions || article.adPositions.length === 0) {
       return (
         <div className="prose prose-invert max-w-none">
-          <div dangerouslySetInnerHTML={{ __html: article.content }} />
+          <div dangerouslySetInnerHTML={{ __html: sanitizedContent }} />
         </div>
       );
     }
 
-    const content = article.content;
+    const content = sanitizedContent;
     const parts: React.ReactNode[] = [];
     let lastIndex = 0;
 

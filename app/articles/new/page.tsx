@@ -2,7 +2,7 @@
 
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import apiClient from '@/lib/api-client';
 import { toast } from 'react-hot-toast';
@@ -12,6 +12,7 @@ import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import Loading from '@/components/ui/Loading';
+import DOMPurify from 'dompurify';
 
 export default function NewArticlePage() {
   const { data: session, status } = useSession();
@@ -32,6 +33,18 @@ export default function NewArticlePage() {
   const [metaTitle, setMetaTitle] = useState('');
   const [metaDescription, setMetaDescription] = useState('');
   const [keywords, setKeywords] = useState('');
+
+  // Sanitize HTML content for preview to prevent XSS attacks
+  const sanitizedContent = useMemo(() => {
+    if (!content) return '';
+    return DOMPurify.sanitize(content, {
+      ALLOWED_TAGS: ['p', 'br', 'strong', 'em', 'u', 's', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
+                     'ul', 'ol', 'li', 'a', 'img', 'blockquote', 'pre', 'code', 'hr', 'table',
+                     'thead', 'tbody', 'tr', 'th', 'td', 'div', 'span'],
+      ALLOWED_ATTR: ['href', 'src', 'alt', 'title', 'class', 'target', 'rel'],
+      ALLOW_DATA_ATTR: false,
+    });
+  }, [content]);
 
   useEffect(() => {
     if (status === 'unauthenticated') {
@@ -399,7 +412,7 @@ export default function NewArticlePage() {
                 />
               </div>
             )}
-            <div className="prose prose-invert max-w-none" dangerouslySetInnerHTML={{ __html: content }} />
+            <div className="prose prose-invert max-w-none" dangerouslySetInnerHTML={{ __html: sanitizedContent }} />
           </Card>
         )}
       </div>
