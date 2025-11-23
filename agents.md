@@ -124,6 +124,40 @@ npm start
 | `docs/API.md` | API endpoint reference |
 | `docs/ADMIN.md` | Admin panel guide |
 
+## User Roles
+
+| Role | 権限 |
+|------|------|
+| `USER` | 一般ユーザー（デフォルト） |
+| `ADMIN` | 管理者（全機能アクセス可） |
+| `EDITOR` | 編集者（記事作成・画像アップロード可） |
+
+### 管理者の設定方法
+
+新規ユーザーは全て `USER` ロールで登録されます。管理者を設定するにはデータベースを直接更新：
+
+```bash
+# PostgreSQL に接続
+sudo -u postgres psql -d gamestats_db
+
+# ユーザーを管理者に昇格（メールアドレスで指定）
+UPDATE "User" SET role = 'ADMIN' WHERE email = 'your-email@example.com';
+
+# 確認
+SELECT id, email, name, role FROM "User" WHERE role = 'ADMIN';
+
+# 終了
+\q
+```
+
+### 開発環境（SQLite）
+
+```bash
+# Prisma Studio で GUI から変更
+npx prisma studio
+# http://localhost:5555 → User テーブル → role を編集
+```
+
 ## Security Notes
 
 - `NEXTAUTH_URL` required for Steam auth to work
@@ -139,6 +173,7 @@ npm start
 3. **Security fixes**: NEXTAUTH_URL validation for Steam auth
 4. **Code cleanup**: Removed unused dependencies and 25+ unused files
 5. **Domain setup**: Configured for `gamestats.win`
+6. **Documentation**: 完全刷新（README, API.md, ADMIN.md, SETUP.md）
 
 ## When unsure
 
