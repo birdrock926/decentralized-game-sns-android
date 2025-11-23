@@ -26,20 +26,223 @@ GameStats APIサーバーをUbuntu Server + Cloudflare Tunnelで公開する手�
 ## 1. 前提条件
 
 - Ubuntu Server 22.04 LTS
-- Cloudflare管理下のドメイン（`gamestats.win`）
+- ドメイン（`gamestats.win`）
+- Cloudflareアカウント
 - SSH接続可能
 
 ---
 
-## 2. Ubuntu Server 初期設定
+## 2. ドメイン設定
 
-### 2.1 システム更新
+### 2.1 ドメイン購入
+
+以下のレジストラで購入可能：
+- **Cloudflare Registrar**（推奨、原価で提供）
+- Google Domains
+- お名前.com
+- ムームードメイン
+
+### 2.2 Cloudflareにドメイン追加
+
+1. [Cloudflare Dashboard](https://dash.cloudflare.com/) にログイン
+2. **Add a site** をクリック
+3. ドメイン名を入力: `gamestats.win`
+4. プラン選択: **Free** で十分
+5. DNS設定の確認画面が表示される
+
+### 2.3 ネームサーバー変更
+
+Cloudflareが指示するネームサーバーをドメインレジストラで設定：
+
+```
+例:
+ns1.cloudflare.com
+ns2.cloudflare.com
+```
+
+**設定場所（レジストラ別）:**
+- Cloudflare Registrar: 自動設定済み
+- お名前.com: ドメイン設定 → ネームサーバーの変更
+- ムームードメイン: ドメイン操作 → ネームサーバ設定変更
+
+**反映時間:** 最大48時間（通常は数時間）
+
+### 2.4 ネームサーバー確認
+
+```bash
+# 設定が反映されたか確認
+dig NS gamestats.win +short
+# cloudflare.com が含まれていればOK
+```
+
+---
+
+## 3. Cloudflare Dashboard 設定
+
+### 3.1 SSL/TLS 設定
+
+**Dashboard → SSL/TLS → Overview**
+
+| 設定 | 推奨値 | 説明 |
+|------|--------|------|
+| 暗号化モード | **Full (strict)** | Tunnel使用時は自動でHTTPS |
+
+**Dashboard → SSL/TLS → Edge Certificates**
+
+| 設定 | 推奨値 |
+|------|--------|
+| Always Use HTTPS | ON |
+| Minimum TLS Version | TLS 1.2 |
+| Automatic HTTPS Rewrites | ON |
+
+### 3.2 セキュリティ設定
+
+**Dashboard → Security → Settings**
+
+| 設定 | 推奨値 | 説明 |
+|------|--------|------|
+| Security Level | Medium | 不審なIPをチャレンジ |
+| Challenge Passage | 30 minutes | チャレンジ通過後の有効期間 |
+| Browser Integrity Check | ON | 不正なブラウザをブロック |
+
+**Dashboard → Security → Bots**
+
+| 設定 | 推奨値 |
+|------|--------|
+| Bot Fight Mode | ON |
+
+### 3.3 速度最適化
+
+**Dashboard → Speed → Optimization**
+
+| 設定 | 推奨値 |
+|------|--------|
+| Auto Minify (JavaScript, CSS, HTML) | ON |
+| Brotli | ON |
+| Early Hints | ON |
+| HTTP/2 | ON（デフォルト） |
+
+### 3.4 キャッシュ設定
+
+**Dashboard → Caching → Configuration**
+
+| 設定 | 推奨値 | 説明 |
+|------|--------|------|
+| Caching Level | Standard | |
+| Browser Cache TTL | Respect Existing Headers | アプリ側で制御 |
+
+**注意:** APIサーバーなのでキャッシュは基本無効。静的ファイルのみキャッシュされる。
+
+---
+
+## 4. Cloudflare Zero Trust（Tunnel設定）
+
+### 方法A: Dashboard から設定（推奨）
+
+#### 4.1 Zero Trust Dashboard にアクセス
+
+1. [Cloudflare Zero Trust](https://one.dash.cloudflare.com/) にアクセス
+2. 初回は組織名を設定（任意の名前）
+
+#### 4.2 Tunnel 作成
+
+1. **Networks → Tunnels** を選択
+2. **Create a tunnel** をクリック
+3. Tunnel type: **Cloudflared** を選択
+4. Tunnel name: `gamestats-api` を入力
+5. **Save tunnel** をクリック
+
+#### 4.3 コネクタのインストール
+
+表示されるインストールコマンドをサーバーで実行：
+
+```bash
+# 表示されるコマンド例（トークンは自動生成される）
+curl -L --output cloudflared.deb https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64.deb
+sudo dpkg -i cloudflared.deb
+sudo cloudflared service install <YOUR_TOKEN>
+```
+
+#### 4.4 Public Hostname 設定
+
+1. 作成したTunnelをクリック
+2. **Public Hostname** タブを選択
+3. **Add a public hostname** をクリック
+
+| 項目 | 値 |
+|------|-----|
+| Subdomain | `api` |
+| Domain | `gamestats.win` |
+| Type | HTTP |
+| URL | `localhost:3000` |
+
+4. **Save hostname** をクリック
+
+#### 4.5 DNS確認
+
+**Dashboard → DNS → Records** で以下が自動追加されていることを確認：
+
+| Type | Name | Content | Proxy |
+|------|------|---------|-------|
+| CNAME | api | `<tunnel-id>.cfargotunnel.com` | Proxied |
+
+---
+
+### 方法B: CLI から設定
+
+#### 4.1 cloudflared インストール
+```bash
+curl -L https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64.deb -o cloudflared.deb
+sudo dpkg -i cloudflared.deb
+```
+
+#### 4.2 認証とトンネル作成
+```bash
+cloudflared tunnel login
+# ブラウザが開くのでCloudflareアカウントで認証
+
+cloudflared tunnel create gamestats-api
+# 表示されたUUIDを控える
+```
+
+#### 4.3 設定ファイル作成
+```bash
+mkdir -p ~/.cloudflared
+nano ~/.cloudflared/config.yml
+```
+```yaml
+tunnel: <UUID>
+credentials-file: /home/gamestats/.cloudflared/<UUID>.json
+
+ingress:
+  - hostname: api.gamestats.win
+    service: http://localhost:3000
+  - service: http_status:404
+```
+
+#### 4.4 DNSルート作成
+```bash
+cloudflared tunnel route dns gamestats-api api.gamestats.win
+```
+
+#### 4.5 サービス化
+```bash
+sudo cloudflared service install
+sudo systemctl enable cloudflared
+sudo systemctl start cloudflared
+```
+
+---
+
+## 5. Ubuntu Server 初期設定
+
+### 5.1 システム更新
 ```bash
 sudo apt update && sudo apt upgrade -y
 sudo reboot
 ```
 
-### 2.2 アプリ用ユーザー作成
+### 5.2 アプリ用ユーザー作成
 ```bash
 # 専用ユーザー作成（rootで実行しない）
 sudo useradd -m -s /bin/bash gamestats
@@ -49,7 +252,7 @@ sudo passwd gamestats
 sudo usermod -aG sudo gamestats
 ```
 
-### 2.3 ファイアウォール設定
+### 5.3 ファイアウォール設定
 ```bash
 sudo ufw default deny incoming
 sudo ufw default allow outgoing
@@ -61,16 +264,16 @@ sudo ufw status
 
 ---
 
-## 3. 必須ソフトウェアのインストール
+## 6. 必須ソフトウェアのインストール
 
-### 3.1 Node.js 18
+### 6.1 Node.js 18
 ```bash
 curl -fsSL https://deb.nodesource.com/setup_18.x | sudo -E bash -
 sudo apt install -y nodejs build-essential
 node -v  # v18以上を確認
 ```
 
-### 3.2 PostgreSQL
+### 6.2 PostgreSQL
 ```bash
 sudo apt install -y postgresql postgresql-contrib
 sudo systemctl enable postgresql
@@ -79,9 +282,9 @@ sudo systemctl start postgresql
 
 ---
 
-## 4. PostgreSQL セットアップ
+## 7. PostgreSQL セットアップ
 
-### 4.1 データベースとユーザー作成
+### 7.1 データベースとユーザー作成
 ```bash
 sudo -u postgres psql
 ```
@@ -92,13 +295,13 @@ GRANT ALL PRIVILEGES ON DATABASE gamestats_db TO gamestats_user;
 \q
 ```
 
-### 4.2 接続確認
+### 7.2 接続確認
 ```bash
 psql -U gamestats_user -d gamestats_db -h localhost
 # パスワード入力 → \q で抜ける
 ```
 
-### 4.3 セキュリティ設定（外部接続禁止）
+### 7.3 セキュリティ設定（外部接続禁止）
 ```bash
 # PostgreSQLがlocalhostのみリッスンしていることを確認
 sudo grep listen_addresses /etc/postgresql/*/main/postgresql.conf
@@ -107,9 +310,9 @@ sudo grep listen_addresses /etc/postgresql/*/main/postgresql.conf
 
 ---
 
-## 5. アプリケーションのデプロイ
+## 8. アプリケーションのデプロイ
 
-### 5.1 ディレクトリ作成と権限設定
+### 8.1 ディレクトリ作成と権限設定
 ```bash
 # ディレクトリ作成
 sudo mkdir -p /opt/suisen
@@ -123,7 +326,7 @@ sudo chmod 750 /opt/suisen
 sudo chmod 750 /opt/suisen/uploads
 ```
 
-### 5.2 ソースコード配置
+### 8.2 ソースコード配置
 ```bash
 # gamestatsユーザーに切り替え
 sudo su - gamestats
@@ -133,13 +336,13 @@ cd /opt/suisen
 git clone https://github.com/birdrock926/suisen.git .
 ```
 
-### 5.3 環境変数ファイル作成
+### 8.3 環境変数ファイル作成
 ```bash
 cp .env.example .env
 chmod 600 .env  # 重要: 所有者のみ読み書き可能
 ```
 
-### 5.4 .env を編集
+### 8.4 .env を編集
 ```bash
 nano .env
 ```
@@ -178,7 +381,7 @@ STEAM_SECRET=""
 openssl rand -base64 32
 ```
 
-### 5.5 依存関係インストールとビルド
+### 8.5 依存関係インストールとビルド
 ```bash
 npm ci
 npx prisma migrate deploy
@@ -187,9 +390,9 @@ npm run build
 
 ---
 
-## 6. systemd サービス設定
+## 9. systemd サービス設定
 
-### 6.1 サービスファイル作成
+### 9.1 サービスファイル作成
 ```bash
 sudo nano /etc/systemd/system/suisen.service
 ```
@@ -219,7 +422,7 @@ ReadWritePaths=/opt/suisen/.next/cache
 WantedBy=multi-user.target
 ```
 
-### 6.2 サービス有効化
+### 9.2 サービス有効化
 ```bash
 sudo systemctl daemon-reload
 sudo systemctl enable suisen
@@ -227,58 +430,14 @@ sudo systemctl start suisen
 sudo systemctl status suisen
 ```
 
-### 6.3 ログ確認
+### 9.3 ログ確認
 ```bash
 sudo journalctl -u suisen -f
 ```
 
 ---
 
-## 7. Cloudflare Tunnel 設定
-
-### 7.1 cloudflared インストール
-```bash
-curl -L https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64.deb -o cloudflared.deb
-sudo dpkg -i cloudflared.deb
-```
-
-### 7.2 認証とトンネル作成
-```bash
-cloudflared tunnel login
-cloudflared tunnel create gamestats-api
-# 表示されたUUIDを控える
-```
-
-### 7.3 設定ファイル作成
-```bash
-mkdir -p ~/.cloudflared
-nano ~/.cloudflared/config.yml
-```
-```yaml
-tunnel: <UUID>
-credentials-file: /home/gamestats/.cloudflared/<UUID>.json
-
-ingress:
-  - hostname: api.gamestats.win
-    service: http://localhost:3000
-  - service: http_status:404
-```
-
-### 7.4 DNSルート作成
-```bash
-cloudflared tunnel route dns gamestats-api api.gamestats.win
-```
-
-### 7.5 サービス化
-```bash
-sudo cloudflared service install
-sudo systemctl enable cloudflared
-sudo systemctl start cloudflared
-```
-
----
-
-## 8. 権限まとめ
+## 10. 権限まとめ
 
 | パス | 所有者 | 権限 | 説明 |
 |------|--------|------|------|
@@ -295,26 +454,52 @@ ls -la /opt/suisen/.env
 
 ---
 
-## 9. OAuthコールバックURL
+## 11. OAuthプロバイダ設定
 
-各プロバイダの開発者コンソールに登録:
+### 11.1 Google
 
-| プロバイダ | コールバックURL |
-|-----------|----------------|
-| Google | `https://api.gamestats.win/api/auth/callback/google` |
-| Discord | `https://api.gamestats.win/api/auth/callback/discord` |
-| LINE | `https://api.gamestats.win/api/auth/callback/line` |
-| Steam | `https://api.gamestats.win` |
+1. [Google Cloud Console](https://console.cloud.google.com/) にアクセス
+2. プロジェクト作成または選択
+3. **APIs & Services → Credentials** へ移動
+4. **Create Credentials → OAuth client ID**
+5. Application type: **Web application**
+6. Authorized redirect URIs に追加:
+   ```
+   https://api.gamestats.win/api/auth/callback/google
+   ```
+7. Client ID と Client Secret を `.env` に設定
 
-**登録先:**
-- Google: https://console.cloud.google.com/
-- Discord: https://discord.com/developers/applications
-- LINE: https://developers.line.biz/
-- Steam: https://steamcommunity.com/dev/apikey
+### 11.2 Discord
+
+1. [Discord Developer Portal](https://discord.com/developers/applications) にアクセス
+2. **New Application** でアプリ作成
+3. **OAuth2 → General** へ移動
+4. Redirects に追加:
+   ```
+   https://api.gamestats.win/api/auth/callback/discord
+   ```
+5. Client ID と Client Secret を `.env` に設定
+
+### 11.3 LINE
+
+1. [LINE Developers](https://developers.line.biz/) にアクセス
+2. プロバイダー作成 → LINEログインチャネル作成
+3. **LINEログイン設定** へ移動
+4. コールバックURL に追加:
+   ```
+   https://api.gamestats.win/api/auth/callback/line
+   ```
+5. Channel ID と Channel Secret を `.env` に設定
+
+### 11.4 Steam
+
+1. [Steam Web API Key](https://steamcommunity.com/dev/apikey) にアクセス
+2. ドメイン名を登録: `api.gamestats.win`
+3. 発行されたAPI Keyを `.env` の `STEAM_SECRET` に設定
 
 ---
 
-## 10. デプロイ後の確認
+## 12. デプロイ後の確認
 
 ```bash
 # サービス状態
@@ -335,7 +520,7 @@ curl -I https://api.gamestats.win/api/health
 
 ---
 
-## 11. 更新手順
+## 13. 更新手順
 
 ```bash
 sudo su - gamestats
@@ -350,7 +535,7 @@ sudo systemctl restart suisen
 
 ---
 
-## 12. セキュリティチェックリスト
+## 14. セキュリティチェックリスト
 
 - [ ] `NEXTAUTH_SECRET` が `openssl rand -base64 32` で生成されている
 - [ ] `CRON_SECRET` が設定されている
@@ -359,15 +544,27 @@ sudo systemctl restart suisen
 - [ ] ufw が有効
 - [ ] SSH が鍵認証のみ（推奨）
 - [ ] デフォルトパスワードをすべて変更済み
+- [ ] Cloudflare SSL/TLS が Full (strict)
 
 ---
 
-## 13. トラブルシューティング
+## 15. トラブルシューティング
 
 | 症状 | 対処 |
 |------|------|
 | 502 Bad Gateway | `sudo systemctl status suisen` でアプリ状態確認 |
+| 522 Connection timed out | Tunnelが起動しているか `sudo systemctl status cloudflared` で確認 |
 | DB接続エラー | `.env` の `DATABASE_URL` を確認 |
 | OAuth失敗 | コールバックURLと `NEXTAUTH_URL` が一致しているか確認 |
 | CORS エラー | `ALLOWED_ORIGINS` を確認 |
 | 権限エラー | `/opt/suisen` の所有者が `gamestats` か確認 |
+| DNS未反映 | `dig api.gamestats.win` で確認、最大48時間待つ |
+
+---
+
+## 16. 参考リンク
+
+- [Cloudflare Tunnel ドキュメント](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/)
+- [Next.js デプロイガイド](https://nextjs.org/docs/deployment)
+- [NextAuth.js ドキュメント](https://next-auth.js.org/)
+- [Prisma デプロイガイド](https://www.prisma.io/docs/guides/deployment)
