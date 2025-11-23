@@ -61,6 +61,19 @@ export default function ArticlePage() {
     fetchArticle();
   }, [slug]);
 
+  // Sanitize HTML content to prevent XSS attacks
+  // Must be called before any early returns to follow React hooks rules
+  const sanitizedContent = useMemo(() => {
+    if (!article?.content) return '';
+    return DOMPurify.sanitize(article.content, {
+      ALLOWED_TAGS: ['p', 'br', 'strong', 'em', 'u', 's', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
+                     'ul', 'ol', 'li', 'a', 'img', 'blockquote', 'pre', 'code', 'hr', 'table',
+                     'thead', 'tbody', 'tr', 'th', 'td', 'div', 'span'],
+      ALLOWED_ATTR: ['href', 'src', 'alt', 'title', 'class', 'target', 'rel'],
+      ALLOW_DATA_ATTR: false,
+    });
+  }, [article?.content]);
+
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -81,18 +94,6 @@ export default function ArticlePage() {
       </div>
     );
   }
-
-  // Sanitize HTML content to prevent XSS attacks
-  const sanitizedContent = useMemo(() => {
-    if (!article?.content) return '';
-    return DOMPurify.sanitize(article.content, {
-      ALLOWED_TAGS: ['p', 'br', 'strong', 'em', 'u', 's', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
-                     'ul', 'ol', 'li', 'a', 'img', 'blockquote', 'pre', 'code', 'hr', 'table',
-                     'thead', 'tbody', 'tr', 'th', 'td', 'div', 'span'],
-      ALLOWED_ATTR: ['href', 'src', 'alt', 'title', 'class', 'target', 'rel'],
-      ALLOW_DATA_ATTR: false,
-    });
-  }, [article?.content]);
 
   const renderContentWithAds = () => {
     if (!article.adPositions || article.adPositions.length === 0) {
