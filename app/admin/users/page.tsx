@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import apiClient from '@/lib/api-client';
 import toast from 'react-hot-toast';
-import { Users, Ban, CheckCircle, Search } from 'lucide-react';
+import { Users, Ban, CheckCircle, Search, Copy } from 'lucide-react';
 import Card from '@/components/ui/Card';
 import Loading from '@/components/ui/Loading';
 import Button from '@/components/ui/Button';
@@ -122,6 +122,19 @@ export default function AdminUsersPage() {
                         {user.isBanned && <Badge variant="danger">BANNED</Badge>}
                       </div>
                       <p className="text-sm text-gray-400">{user.email}</p>
+                      <div className="flex items-center gap-1 text-xs text-gray-500">
+                        <span className="font-mono">{user.id}</span>
+                        <button
+                          onClick={() => {
+                            navigator.clipboard.writeText(user.id);
+                            toast.success('IDをコピーしました');
+                          }}
+                          className="p-1 hover:bg-dark-700 rounded"
+                          title="IDをコピー"
+                        >
+                          <Copy size={12} />
+                        </button>
+                      </div>
                       <p className="text-sm text-gray-500">投稿数: {user._count.posts}</p>
                     </div>
                   </div>

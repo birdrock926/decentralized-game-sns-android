@@ -6,7 +6,7 @@ import { useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import apiClient from '@/lib/api-client';
 import toast from 'react-hot-toast';
-import { Flag, Check, X, Eye } from 'lucide-react';
+import { Flag, Check, X, Eye, Copy } from 'lucide-react';
 import Card from '@/components/ui/Card';
 import Loading from '@/components/ui/Loading';
 import Button from '@/components/ui/Button';
@@ -21,6 +21,7 @@ interface Report {
   status: string;
   createdAt: string;
   user: {
+    id: string;
     name?: string;
     email?: string;
   };
@@ -28,6 +29,7 @@ interface Report {
     id: string;
     title: string;
     user: {
+      id: string;
       name?: string;
     };
   };
@@ -121,9 +123,50 @@ export default function AdminReportsPage() {
                         {report.status}
                       </Badge>
                     </div>
-                    <p className="text-sm text-gray-400 mb-2">
-                      投稿者: {report.post.user.name} | 通報者: {report.user.name || report.user.email}
-                    </p>
+                    <div className="text-sm text-gray-400 mb-2 space-y-1">
+                      <div className="flex items-center gap-2">
+                        <span>投稿者: {report.post.user.name || 'Unknown'}</span>
+                        <code className="text-xs font-mono bg-dark-800 px-1 rounded">{report.post.user.id}</code>
+                        <button
+                          onClick={() => {
+                            navigator.clipboard.writeText(report.post.user.id);
+                            toast.success('投稿者IDをコピーしました');
+                          }}
+                          className="p-0.5 hover:bg-dark-700 rounded"
+                          title="IDをコピー"
+                        >
+                          <Copy size={10} />
+                        </button>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span>通報者: {report.user.name || report.user.email}</span>
+                        <code className="text-xs font-mono bg-dark-800 px-1 rounded">{report.user.id}</code>
+                        <button
+                          onClick={() => {
+                            navigator.clipboard.writeText(report.user.id);
+                            toast.success('通報者IDをコピーしました');
+                          }}
+                          className="p-0.5 hover:bg-dark-700 rounded"
+                          title="IDをコピー"
+                        >
+                          <Copy size={10} />
+                        </button>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span>投稿ID:</span>
+                        <code className="text-xs font-mono bg-dark-800 px-1 rounded">{report.post.id}</code>
+                        <button
+                          onClick={() => {
+                            navigator.clipboard.writeText(report.post.id);
+                            toast.success('投稿IDをコピーしました');
+                          }}
+                          className="p-0.5 hover:bg-dark-700 rounded"
+                          title="IDをコピー"
+                        >
+                          <Copy size={10} />
+                        </button>
+                      </div>
+                    </div>
                     <p className="text-sm text-gray-400 mb-4">
                       {formatDistanceToNow(new Date(report.createdAt), { addSuffix: true, locale: ja })}
                     </p>

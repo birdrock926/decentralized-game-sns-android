@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import apiClient from '@/lib/api-client';
 import toast from 'react-hot-toast';
-import { FileText, Trash2, RotateCcw, Search, Filter, ChevronLeft, ChevronRight } from 'lucide-react';
+import { FileText, Trash2, RotateCcw, Search, Filter, ChevronLeft, ChevronRight, Copy } from 'lucide-react';
 import Card from '@/components/ui/Card';
 import Loading from '@/components/ui/Loading';
 import Button from '@/components/ui/Button';
@@ -188,16 +188,35 @@ export default function AdminPostsPage() {
                         ゲーム: {post.gameName}
                       </p>
 
+                      {/* Post ID */}
+                      <div className="flex items-center gap-1 text-xs text-gray-500 mb-2">
+                        <span>投稿ID:</span>
+                        <code className="font-mono bg-dark-800 px-1 rounded">{post.id}</code>
+                        <button
+                          onClick={() => {
+                            navigator.clipboard.writeText(post.id);
+                            toast.success('投稿IDをコピーしました');
+                          }}
+                          className="p-1 hover:bg-dark-700 rounded"
+                          title="IDをコピー"
+                        >
+                          <Copy size={12} />
+                        </button>
+                      </div>
+
                       <div className="flex items-center gap-4 text-sm text-gray-400 mb-3">
                         {post.user ? (
                           <div className="flex items-center gap-2">
                             <Avatar src={post.user.image} alt={post.user.name || 'User'} size="sm" />
-                            <span>
-                              {post.user.name || 'Unknown'}
-                              {post.user.isBanned && (
-                                <Badge variant="danger" className="ml-2">BAN</Badge>
-                              )}
-                            </span>
+                            <div className="flex flex-col">
+                              <span>
+                                {post.user.name || 'Unknown'}
+                                {post.user.isBanned && (
+                                  <Badge variant="danger" className="ml-2">BAN</Badge>
+                                )}
+                              </span>
+                              <span className="text-xs text-gray-500 font-mono">{post.user.id}</span>
+                            </div>
                           </div>
                         ) : (
                           <span>{post.anonymousName || '匿名ユーザー'}</span>
