@@ -158,6 +158,47 @@ npx prisma studio
 # http://localhost:5555 → User テーブル → role を編集
 ```
 
+## User ID・アカウント連携
+
+### ユーザーID
+
+- **自動生成**: `@default(cuid())` - Prismaが自動でCUIDを生成
+- **例**: `clwx1234abcd5678efgh`
+- **タイミング**: OAuth初回ログイン時に自動作成
+
+### アカウント連携の仕組み
+
+```
+OAuth ログイン
+     │
+     ▼
+NextAuth が email で User 検索
+     │
+     ├─ 存在しない → 新規 User + Account 作成
+     │
+     └─ 存在する → 既存 User に Account 追加（連携）
+```
+
+### 連携時に保存されるデータ
+
+| Provider | User テーブル |
+|----------|---------------|
+| Steam | `steamId`, `steamProfileUrl` |
+| Discord | `discordId`, `discordUsername` |
+| LINE | `lineId`, `lineDisplayName` |
+| Google | （Account テーブルのみ） |
+
+### 連携解除
+
+- `DELETE /api/user/connections/[provider]`
+- 最低1つのログイン方法は必須（最後の1つは解除不可）
+- 解除時に User テーブルの関連フィールドもクリア
+
+### 同一メールアドレスの扱い
+
+- 複数プロバイダで同じメールアドレス → 同一ユーザーに紐付く
+- 例: Google と Discord で同じメールなら1つのアカウントに統合
+
 ## Security Notes
 
 - `NEXTAUTH_URL` required for Steam auth to work
