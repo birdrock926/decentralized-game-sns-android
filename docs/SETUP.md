@@ -36,11 +36,8 @@ GameStats APIサーバーをUbuntu Server + Cloudflare Tunnelで公開する手�
 
 ### 2.1 ドメイン購入
 
-以下のレジストラで購入可能：
-- **Cloudflare Registrar**（推奨、原価で提供）
-- Google Domains
-- お名前.com
-- ムームードメイン
+- **Cloudflare Registrar**（今回：すでに `gamestats.win` をCloudflareで購入済み）
+- 他社レジストラの場合のみ、次のネームサーバー変更が必要
 
 ### 2.2 Cloudflareにドメイン追加
 
@@ -52,20 +49,9 @@ GameStats APIサーバーをUbuntu Server + Cloudflare Tunnelで公開する手�
 
 ### 2.3 ネームサーバー変更
 
-Cloudflareが指示するネームサーバーをドメインレジストラで設定：
-
-```
-例:
-ns1.cloudflare.com
-ns2.cloudflare.com
-```
-
-**設定場所（レジストラ別）:**
-- Cloudflare Registrar: 自動設定済み
-- お名前.com: ドメイン設定 → ネームサーバーの変更
-- ムームードメイン: ドメイン操作 → ネームサーバ設定変更
-
-**反映時間:** 最大48時間（通常は数時間）
+- Cloudflare Registrarで購入した場合：**作業不要（既に Cloudflare NS が適用済み）**
+- 他社レジストラから移管/追加した場合のみ、Cloudflare が提示する NS（`ns1.cloudflare.com`, `ns2.cloudflare.com` など）を設定。
+  - 反映時間: 最大48時間（通常数時間）
 
 ### 2.4 ネームサーバー確認
 

@@ -59,7 +59,7 @@ GET /api/posts
 | パラメータ | 型 | 説明 |
 |-----------|-----|------|
 | page | number | ページ番号（デフォルト: 1） |
-| limit | number | 取得件数（デフォルト: 20） |
+| limit | number | 取得件数（デフォルト: 50、上限: 100） |
 | userId | string | ユーザーIDでフィルタ |
 | platform | string | プラットフォームでフィルタ |
 

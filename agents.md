@@ -36,6 +36,15 @@
 - **Auth**: NextAuth.js 4 (Google, Discord, LINE, Steam)
 - **API**: Next.js API Routes
 - **State**: React Query
+- **Conventions**:
+  - 共通レスポンス/バリデーション（`lib/api-response.ts`, `lib/validators/pagination.ts`）を必ず使用
+  - 安定性向上のための追加ガイド
+    - 破壊的変更は「追加→移行期間→削除」の3ステップ、必要なら `/api/v2/*` を併設
+    - 大規模マイグレーションは nullable/default で先に適用し、後から NOT NULL/unique を締める
+    - インデックス追加は必要に応じて SQL migration で `CREATE INDEX CONCURRENTLY`
+    - レスポンスは `jsonOk/jsonError` で統一し、`code` を必ず付与（監視・クライアント処理向上）
+    - 新規一覧系はページング必須、`limit` 上限100を守る
+    - ロールバック運用: `prisma migrate deploy` → 不具合時は `prisma migrate resolve --rolled-back <id>` で整合
 
 ## Key Features
 

@@ -5,6 +5,8 @@ import { prisma } from '@/lib/prisma';
 import { z } from 'zod';
 import { withRateLimit } from '@/lib/with-rate-limit';
 import { RateLimitPresets } from '@/lib/rate-limit';
+import { parsePagination } from '@/lib/validators/pagination';
+
 
 export const dynamic = 'force-dynamic';
 
@@ -149,12 +151,14 @@ export async function GET(request: NextRequest) {
     const session = await getServerSession(authOptions);
     const searchParams = request.nextUrl.searchParams;
 
+    const { page, limit } = parsePagination(searchParams);
+    const skip = (page - 1) * limit;
+
     const gameId = searchParams.get('gameId');
     const platform = searchParams.get('platform');
     const userId = searchParams.get('userId');
     const tag = searchParams.get('tag'); // Tag slug
     const language = searchParams.get('language');
-    const limit = parseInt(searchParams.get('limit') || '50', 10);
 
     const where: any = {
       isDeleted: false,
@@ -237,6 +241,7 @@ export async function GET(request: NextRequest) {
         },
       ],
       take: limit,
+      skip,
     });
 
     // Transform response
