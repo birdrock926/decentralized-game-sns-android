@@ -216,14 +216,11 @@ NextAuth が email で User 検索
 - Secrets only in `.env`, never in `NEXT_PUBLIC_*`
 - Steam profile visibility default OFF (opt-in)
 
-## Recent Changes (2025-11)
+## Recent Changes (2025-11, in progress)
 
-1. **Backend-only refactor**: Removed user-facing pages (feed, games, posts, articles)
-2. **Admin panel expansion**: Added `/admin/posts` page and `/api/admin/stats` API
-3. **Security fixes**: NEXTAUTH_URL validation for Steam auth
-4. **Code cleanup**: Removed unused dependencies and 25+ unused files
-5. **Domain setup**: Configured for `gamestats.win`
-6. **Documentation**: 完全刷新（README, API.md, ADMIN.md, SETUP.md）
+1. SteamDB/トップセラー用の静的JSON配信用サブプロジェクトを `steam-data-publisher/` として親ディレクトリ直下に追加。GitHub Actions + Cloudflare Pages で `top_sellers.json` / `trending_games.json` を生成・配信する構成に移行予定（まだ本番組み込み前）。
+2. そのサブプロジェクトでは Playwright で SteamDB Trending / Most Played をスクレイプする実装に変更済み（検索APIは使わない）。Actions の雛形は `.github/workflows/steam-data-publish.yml` にテンプレートとして配置。
+3. モバイルアプリ側はまだ Pages の JSON を優先取得する実装に切り替えていない（切り替える場合は Pages の公開URLが必要）。
 
 ## When unsure
 

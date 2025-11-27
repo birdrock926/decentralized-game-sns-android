@@ -1,0 +1,43 @@
+name: Fetch Steam data and deploy to Pages (template)
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 3 * * *"   # daily 12:00 JST
+
+jobs:
+  fetch-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install deps
+        run: |
+          cd steam-data-publisher
+          npm install
+          npx playwright install chromium --with-deps
+
+      - name: Install Xvfb for headed mode
+        run: sudo apt-get update && sudo apt-get install -y xvfb
+
+      - name: Fetch Steam data with Xvfb
+        run: |
+          cd steam-data-publisher
+          xvfb-run --auto-servernum --server-args='-screen 0 1920x1080x24' npm run fetch
+
+      # ↓ Pages Direct Upload (Cloudflare) テンプレート。必要ならプロジェクト名/トークンを設定してください。
+      - name: Publish to Cloudflare Pages
+        if: false   # ここを true にして有効化
+        uses: cloudflare/pages-action@v1
+        with:
+          apiToken: ${{ secrets.CF_PAGES_API_TOKEN }}
+          accountId: ${{ secrets.CF_ACCOUNT_ID }}
+          projectName: your-pages-project
+          directory: steam-data-publisher/dist
+          branch: main
+          wranglerVersion: "3"

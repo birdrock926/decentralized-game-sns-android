@@ -15,6 +15,7 @@ const updateProfileSchema = z.object({
     .optional()
     .or(z.literal('')),
   showSteamProfile: z.boolean().optional(),
+  useSteamAvatar: z.boolean().optional(),
 });
 
 export const dynamic = 'force-dynamic';
@@ -48,6 +49,19 @@ export async function PATCH(request: NextRequest) {
       }
     }
 
+    if (validatedData.useSteamAvatar) {
+      const steamLinked = await prisma.user.findUnique({
+        where: { id: session.user.id },
+        select: { steamProfileUrl: true },
+      });
+      if (!steamLinked?.steamProfileUrl) {
+        return NextResponse.json(
+          { error: 'Steam account is not linked. Link Steam before enabling Steam avatar.' },
+          { status: 400 }
+        );
+      }
+    }
+
     const user = await prisma.user.update({
       where: { id: session.user.id },
       data: {
@@ -58,6 +72,9 @@ export async function PATCH(request: NextRequest) {
         ...(validatedData.showSteamProfile !== undefined && {
           showSteamProfile: validatedData.showSteamProfile,
         }),
+        ...(validatedData.useSteamAvatar !== undefined && {
+          useSteamAvatar: validatedData.useSteamAvatar,
+        }),
       },
       select: {
         id: true,
@@ -67,6 +84,7 @@ export async function PATCH(request: NextRequest) {
         website: true,
         steamProfileUrl: true,
         showSteamProfile: true,
+        useSteamAvatar: true,
       },
     });
 

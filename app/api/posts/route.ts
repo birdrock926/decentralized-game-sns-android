@@ -40,6 +40,7 @@ const createPostSchema = z.object({
   isAnonymous: z.boolean().optional(),
   anonymousName: z.string().min(1).max(50).optional(),
   language: z.enum(supportedLanguages).optional(),
+  allowComments: z.boolean().optional(),
 });
 
 // Create or get tag by name (with transaction support)
@@ -103,6 +104,7 @@ async function handleCreatePost(request: NextRequest) {
           isAnonymous,
           anonymousName: isAnonymous ? (validatedData.anonymousName || 'Anonymous') : null,
           priorityBoost,
+          allowComments: validatedData.allowComments ?? true,
         },
       });
 
@@ -153,6 +155,7 @@ export async function GET(request: NextRequest) {
 
     const { page, limit } = parsePagination(searchParams);
     const skip = (page - 1) * limit;
+    const fetchLimit = Math.min(limit * 3, 150); // widen pool for light randomization
 
     const gameId = searchParams.get('gameId');
     const platform = searchParams.get('platform');
@@ -240,12 +243,20 @@ export async function GET(request: NextRequest) {
           createdAt: 'desc',
         },
       ],
-      take: limit,
+      take: fetchLimit,
       skip,
     });
 
+    // Keep most recent/high-priority few deterministic, lightly shuffle the rest for variety.
+    const TOP_STICKY_COUNT = 5;
+    const shuffled = [...posts];
+    for (let i = shuffled.length - 1; i >= TOP_STICKY_COUNT; i--) {
+      const j = Math.floor(Math.random() * (i - TOP_STICKY_COUNT + 1)) + TOP_STICKY_COUNT;
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+
     // Transform response
-    const postsWithMeta = posts.map((post) => {
+    const postsWithMeta = shuffled.slice(0, limit).map((post) => {
       const reactionCounts: Record<string, number> = {};
       post.reactions.forEach((reaction) => {
         reactionCounts[reaction.type] = (reactionCounts[reaction.type] || 0) + 1;
@@ -265,6 +276,7 @@ export async function GET(request: NextRequest) {
           ? {
               id: user.id,
               name: user.name,
+              displayName: user.name,
               image: user.image,
               isPremium: user.isPremium,
               reviewColor: user.reviewColor,

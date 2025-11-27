@@ -287,12 +287,43 @@ psql -U gamestats_user -d gamestats_db -h localhost
 # パスワード入力 → \q で抜ける
 ```
 
-### 7.3 セキュリティ設定（外部接続禁止）
+### 7.3 セキュリティ設定（外部接続デフォルト禁止）
 ```bash
 # PostgreSQLがlocalhostのみリッスンしていることを確認
 sudo grep listen_addresses /etc/postgresql/*/main/postgresql.conf
 # listen_addresses = 'localhost' であればOK
 ```
+
+### 7.4 LAN から常時接続できるようにする（家庭内想定）
+> 家庭LANのみを信頼する前提。ルーターのポート開放は行わないでください。  
+> 簡単に設定するスクリプトを用意しています。
+
+#### 7.4.1 ワンコマンド版（推奨）
+```bash
+# サーバー上で実行（Ubuntu）
+sudo ./scripts/db-allow-lan.sh 192.168.11.0/24
+```
+- やっていること:  
+  - listen_addresses を `*` に変更  
+  - pg_hba.conf に `host all all 192.168.11.0/24 md5` を追記  
+  - ufw で 5432 を同セグメントに開放  
+  - PostgreSQL を再起動
+- セグメントが違う場合は引数を変更してください（例: `192.168.0.0/24`）。  
+- やめたいときは `pg_hba.conf` 追記行と ufw ルールを削除し、`listen_addresses='localhost'` に戻して再起動。
+
+#### 7.4.1.1 家庭内LANからの接続例
+- 接続文字列例（別PCから）  
+  `psql "postgresql://gamestats_user:パスワード@192.168.11.X:5432/gamestats_db"`  
+  ※ `192.168.11.X` はサーバーのLAN IP。  
+- Prisma Studio をLANで開く場合  
+  サーバーで `npx prisma studio --host 0.0.0.0 --port 5555` を起動し、クライアントブラウザで  
+  `http://192.168.11.X:5555` にアクセス。`.env` の `DATABASE_URL` はサーバー側を使用。
+
+#### 7.4.2 手動でやる場合（概要）
+1) `postgresql.conf` を `listen_addresses='*'` へ  
+2) `pg_hba.conf` に `host all all <LAN-CIDR> md5` を追加  
+3) ufw で `from <LAN-CIDR> to any port 5432 proto tcp` を許可  
+4) `sudo systemctl restart postgresql`
 
 ---
 

@@ -29,6 +29,7 @@ export async function GET(
         followingCount: true,
         steamProfileUrl: true,
         showSteamProfile: true,
+        useSteamAvatar: true,
         // Don't expose email, role, or ban status to others
       },
     });
@@ -55,6 +56,7 @@ export async function GET(
       ...user,
       steamProfileUrl:
         user.showSteamProfile || session?.user?.id === userId ? user.steamProfileUrl : null,
+      useSteamAvatar: user.useSteamAvatar && (user.showSteamProfile || session?.user?.id === userId),
       isFollowing,
     });
   } catch (error) {

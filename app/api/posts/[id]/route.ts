@@ -118,6 +118,7 @@ export async function GET(
         ? {
             id: user.id,
             name: user.name,
+            displayName: user.name,
             image: user.image,
             isPremium: user.isPremium,
             reviewColor: user.reviewColor,
@@ -135,5 +136,49 @@ export async function GET(
   } catch (error) {
     console.error('Get post error:', error);
     return NextResponse.json({ error: 'Failed to fetch post' }, { status: 500 });
+  }
+}
+
+// Update post settings (currently: allowComments toggle)
+export async function PATCH(
+  request: NextRequest,
+  { params }: { params: { id: string } }
+) {
+  try {
+    const session = await getServerSession(authOptions);
+    if (!session?.user) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const body = await request.json();
+    const { allowComments } = body;
+
+    if (typeof allowComments !== 'boolean') {
+      return NextResponse.json({ error: 'allowComments must be boolean' }, { status: 400 });
+    }
+
+    const post = await prisma.post.findUnique({
+      where: { id: params.id },
+      select: { userId: true },
+    });
+
+    if (!post) {
+      return NextResponse.json({ error: 'Post not found' }, { status: 404 });
+    }
+
+    // Only owner or admin can toggle
+    if (post.userId !== session.user.id && session.user.role !== 'ADMIN') {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
+
+    await prisma.post.update({
+      where: { id: params.id },
+      data: { allowComments },
+    });
+
+    return NextResponse.json({ success: true, allowComments });
+  } catch (error) {
+    console.error('Update post error:', error);
+    return NextResponse.json({ error: 'Failed to update post' }, { status: 500 });
   }
 }
