@@ -97,7 +97,7 @@ const nextConfig = {
               "style-src 'self' 'unsafe-inline'",
               "img-src 'self' data: https: blob: capacitor://localhost",
               "font-src 'self' data:",
-              "connect-src 'self' https://api.steampowered.com https://store.steampowered.com https://steamspy.com https://itch.io https://*.workers.dev https://accounts.google.com capacitor://localhost https://localhost",
+              "connect-src 'self' https://api.steampowered.com https://store.steampowered.com https://itch.io https://*.workers.dev https://accounts.google.com capacitor://localhost https://localhost",
               "frame-src 'self' https://accounts.google.com https://docs.google.com",
               "media-src 'self' https:",
               "object-src 'none'",

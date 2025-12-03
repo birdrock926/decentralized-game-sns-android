@@ -1,14 +1,14 @@
 # GameStats API Server
 
-**モバイルアプリ向けバックエンドAPIサーバー**
+**モバイルアプリ向けバックエンドAPIサーバー（Steam非公式）**
 
-Android/iOSアプリ「GameStats」のバックエンドAPIを提供します。
+Androidアプリ「GameStats」のバックエンドAPIを提供します。（Steam非公式）
 
 ## アーキテクチャ
 
 ```
 ┌─────────────────────────────────────────┐
-│  モバイルアプリ (Android/iOS)            │
+│  モバイルアプリ (Android)                │
 │  Capacitor + React                      │
 └─────────────────┬───────────────────────┘
                   │ HTTPS

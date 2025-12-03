@@ -70,11 +70,11 @@ async function fetchSteamDbTable(page, url, limit, waitForCloudflareFunc) {
 
         // Try different selectors for next page button
         const selectors = [
-          `a.paginate_button:not(.disabled)[data-dt-idx="${currentPage}"]`, // Next page by index
-          'a.paginate_button.next:not(.disabled)', // Next button
-          `li.page-item a[aria-label="Page ${currentPage + 1}"]`, // Bootstrap pagination
-          `.pagination a:has-text("${currentPage + 1}")`, // Simple pagination
-          'button.dt-paging-button.next:not(.disabled)' // DataTables button
+          `a.paginate_button:not(.disabled)[data-dt-idx="${currentPage + 1}"]`, // DataTables index (0-based with "next")
+          'a.paginate_button.next:not(.disabled)', // DataTables next
+          `li.page-item a[aria-label="Page ${currentPage + 1}"]`, // Bootstrap style
+          `.pagination a:has-text("${currentPage + 1}")`, // Generic pagination
+          'button.dt-paging-button.next:not(.disabled)' // Alternate DataTables button
         ];
 
         for (const selector of selectors) {
@@ -92,11 +92,14 @@ async function fetchSteamDbTable(page, url, limit, waitForCloudflareFunc) {
         if (nextButton) {
           console.log(`  Clicking page ${currentPage + 1} button...`);
           await nextButton.click();
-          await page.waitForTimeout(3000); // Wait longer for page to load
-          currentPage++;
+        await page.waitForTimeout(3000); // Wait longer for page to load
+        currentPage++;
 
-          // Wait for Cloudflare again on new page
-          await waitForCloudflareFunc(page);
+        // Wait for Cloudflare again on new page
+        await waitForCloudflareFunc(page);
+
+        // Ensure the next page's rows are ready before continuing
+        await page.waitForSelector('table.table-hover tbody tr', { timeout: 15000 });
         } else {
           console.log('  No more pages available (tried all selectors)');
           break;
