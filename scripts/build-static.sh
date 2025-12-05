@@ -26,7 +26,7 @@ mkdir -p .dynamic-routes-backup
 find app -path '*/\[*\]/page.tsx' -not -path '*/api/*' -exec bash -c 'mkdir -p ".dynamic-routes-backup/$(dirname "{}")"; mv "{}" ".dynamic-routes-backup/{}"' \; 2>/dev/null || true
 
 # force-dynamicを使用しているページも一時的に移動
-for page in app/articles/page.tsx app/sales/page.tsx app/trending/page.tsx; do
+for page in app/sales/page.tsx app/trending/page.tsx; do
   if [ -f "$page" ]; then
     mkdir -p ".dynamic-routes-backup/$(dirname "$page")"
     mv "$page" ".dynamic-routes-backup/$page"

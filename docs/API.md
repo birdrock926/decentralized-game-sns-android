@@ -389,38 +389,6 @@ GET /api/tags
 
 ---
 
-## 記事（管理者用）
-
-### 記事一覧取得
-
-```
-GET /api/articles
-```
-
-### 記事作成
-
-```
-POST /api/articles
-```
-
-**認証**: 必須（ADMIN または EDITOR）
-
-### 記事詳細取得
-
-```
-GET /api/articles/[slug]
-```
-
-### 記事更新
-
-```
-PATCH /api/articles/[slug]
-```
-
-**認証**: 必須（ADMIN または EDITOR）
-
----
-
 ## 画像アップロード
 
 ### 画像アップロード

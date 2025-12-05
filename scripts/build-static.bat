@@ -42,7 +42,7 @@ for /r "app" %%f in (*page.tsx) do (
 )
 
 REM Temporarily move pages using force-dynamic
-for %%p in (app\articles\page.tsx app\sales\page.tsx app\trending\page.tsx) do (
+for %%p in (app\sales\page.tsx app\trending\page.tsx) do (
     if exist "%%p" (
         set "pagepath=%%p"
         set "relpath=!pagepath:app\=!"

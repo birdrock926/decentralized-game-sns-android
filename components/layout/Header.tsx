@@ -59,14 +59,9 @@ export default function Header() {
               {t('nav.posts')}
             </Link>
             {!isNative() && (
-              <>
-                <Link href="/articles" className="text-gray-300 hover:text-white transition-colors">
-                  記事
-                </Link>
-                <Link href="/trending" className="text-gray-300 hover:text-white transition-colors">
-                  {t('nav.trending')}
-                </Link>
-              </>
+              <Link href="/trending" className="text-gray-300 hover:text-white transition-colors">
+                {t('nav.trending')}
+              </Link>
             )}
           </nav>
 
