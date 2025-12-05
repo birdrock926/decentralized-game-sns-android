@@ -333,14 +333,12 @@ sudo ./scripts/db-allow-lan.sh 192.168.11.0/24
 ```bash
 # ディレクトリ作成
 sudo mkdir -p /opt/suisen
-sudo mkdir -p /opt/suisen/uploads
 
 # 所有者をgamestatsユーザーに
 sudo chown -R gamestats:gamestats /opt/suisen
 
 # 権限設定
 sudo chmod 750 /opt/suisen
-sudo chmod 750 /opt/suisen/uploads
 ```
 
 ### 8.2 ソースコード配置
@@ -432,7 +430,6 @@ RestartSec=10
 NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict
-ReadWritePaths=/opt/suisen/uploads
 ReadWritePaths=/opt/suisen/.next/cache
 
 [Install]
@@ -460,7 +457,7 @@ sudo journalctl -u suisen -f
 |------|--------|------|------|
 | `/opt/suisen` | gamestats:gamestats | 750 | アプリルート |
 | `/opt/suisen/.env` | gamestats:gamestats | 600 | 秘密鍵含む |
-| `/opt/suisen/uploads` | gamestats:gamestats | 750 | アップロード画像 |
+| `/opt/suisen` | gamestats:gamestats | 750 | アプリ実行ディレクトリ |
 | `~/.cloudflared/` | gamestats:gamestats | 700 | Tunnel認証情報 |
 
 ```bash
