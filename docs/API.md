@@ -397,7 +397,7 @@ GET /api/tags
 POST /api/upload/image
 ```
 
-**認証**: 必須（ADMIN または EDITOR）
+**認証**: 必須（ADMIN または MODERATOR）
 
 **リクエスト**: `multipart/form-data`
 

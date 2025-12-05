@@ -4,7 +4,7 @@ declare module "next-auth" {
   interface Session {
     user: {
       id: string;
-      role: string; // "USER", "ADMIN", or "EDITOR"
+      role: string; // "USER", "ADMIN", or "MODERATOR"
       isBanned: boolean;
       isPremium: boolean;
       premiumUntil: Date | null;

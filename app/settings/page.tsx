@@ -416,7 +416,7 @@ export default function SettingsPage() {
                   <li>✓ レビュー優先表示</li>
                   <li>✓ カスタムレビューカラー</li>
                   <li>✓ 広告非表示</li>
-                  <li>✓ 投稿作成機能（EDITOR権限が必要）</li>
+                  <li>✓ モデレーション機能（MODERATOR権限が必要）</li>
                 </ul>
                 <div className="p-4 bg-dark-800 rounded-lg border border-dark-700">
                   <p className="text-gray-500 text-sm">

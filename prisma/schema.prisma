@@ -27,7 +27,7 @@ model User {
   showSteamProfile Boolean   @default(false)
   lineId           String?   @unique
   lineDisplayName  String?
-  role             String    @default("USER") // "USER", "ADMIN", "EDITOR"
+  role             String    @default("USER") // "USER", "ADMIN", "MODERATOR"
   isBanned         Boolean   @default(false)
   bannedAt         DateTime?
   bannedReason     String?

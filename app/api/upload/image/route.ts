@@ -16,10 +16,10 @@ async function handleImageUpload(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    // Check if user has permission to upload images (ADMIN or EDITOR)
-    if (session.user.role !== 'ADMIN' && session.user.role !== 'EDITOR') {
+    // Check if user has permission to upload images (ADMIN or MODERATOR)
+    if (session.user.role !== 'ADMIN' && session.user.role !== 'MODERATOR') {
       return NextResponse.json(
-        { error: 'Forbidden: Only admins and editors can upload images' },
+        { error: 'Forbidden: Only admins and moderators can upload images' },
         { status: 403 }
       );
     }
