@@ -558,3 +558,4 @@ ALLOWED_ORIGINS="capacitor://localhost"
 ```
 
 必要に応じて追加のオリジンを設定できます（カンマ区切り）。
+
