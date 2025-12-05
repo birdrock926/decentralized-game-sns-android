@@ -389,27 +389,6 @@ GET /api/tags
 
 ---
 
-## 画像アップロード
-
-### 画像アップロード
-
-```
-POST /api/upload/image
-```
-
-**認証**: 必須（ADMIN または MODERATOR）
-
-**リクエスト**: `multipart/form-data`
-
-**レスポンス**:
-```json
-{
-  "url": "/uploads/image-123.webp"
-}
-```
-
----
-
 ## サブスクリプション
 
 ### サブスクリプション状態取得
