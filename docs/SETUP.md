@@ -376,7 +376,7 @@ CRON_SECRET="ここにopenssl rand -base64 32の結果を貼る"
 ADMIN_EMAILS="your-email@example.com"
 
 # CORS（モバイルアプリ用）
-ALLOWED_ORIGINS="capacitor://localhost"
+ALLOWED_ORIGINS="https://gamestats.win,https://api.gamestats.win,capacitor://localhost"
 
 # APIのURL（モバイルアプリ用）
 NEXT_PUBLIC_API_URL="https://api.gamestats.win"
@@ -390,6 +390,13 @@ LINE_CLIENT_ID=""
 LINE_CLIENT_SECRET=""
 STEAM_SECRET=""
 ```
+
+**本番チェックポイント**
+- `NEXTAUTH_URL="https://api.gamestats.win"` を設定
+- `NEXTAUTH_SECRET` / `CRON_SECRET` は `openssl rand -base64 32` 等の強力な乱数で設定
+- OAuth 資格情報を本番値で埋める（Google/Discord/LINE/Steam）
+- `ALLOWED_ORIGINS` は本番オリジンを最小限に（必要時のみ localhost/Capacitor を残す）
+- レートリミットは本番で Redis/Upstash 等の永続ストアを推奨（インメモリは開発用）
 
 **秘密鍵の生成:**
 ```bash

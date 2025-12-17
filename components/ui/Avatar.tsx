@@ -1,3 +1,5 @@
+import Image from "next/image";
+
 interface AvatarProps {
   src?: string | null;
   alt?: string;
@@ -20,12 +22,21 @@ export default function Avatar({ src, alt = 'Avatar', size = 'md', fallback }: A
     xl: 'text-xl',
   };
 
+  const pixelSizes = {
+    sm: 32,
+    md: 40,
+    lg: 48,
+    xl: 64,
+  };
+
   if (src) {
     return (
       <div className={`${sizes[size]} rounded-full overflow-hidden ring-2 ring-primary-500/50`}>
-        <img
+        <Image
           src={src}
           alt={alt}
+          width={pixelSizes[size]}
+          height={pixelSizes[size]}
           className="w-full h-full object-cover"
           loading="lazy"
           referrerPolicy="no-referrer"

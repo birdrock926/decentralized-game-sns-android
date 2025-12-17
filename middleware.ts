@@ -6,14 +6,17 @@ export function middleware(request: NextRequest) {
   if (request.nextUrl.pathname.startsWith('/api/')) {
     // Preflight request (OPTIONS)の処理
     if (request.method === 'OPTIONS') {
+      const origin = getAllowedOrigin(request);
       return new NextResponse(null, {
         status: 200,
         headers: {
-          'Access-Control-Allow-Origin': getAllowedOrigin(request),
+          'Access-Control-Allow-Origin': origin,
           'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
           'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Requested-With',
           'Access-Control-Allow-Credentials': 'true',
           'Access-Control-Max-Age': '86400',
+          // Vary to ensure caches differentiate by Origin
+          Vary: 'Origin',
         },
       });
     }
@@ -21,7 +24,8 @@ export function middleware(request: NextRequest) {
     // 通常のリクエストにCORSヘッダーを追加
     const response = NextResponse.next();
 
-    response.headers.set('Access-Control-Allow-Origin', getAllowedOrigin(request));
+    const origin = getAllowedOrigin(request);
+    response.headers.set('Access-Control-Allow-Origin', origin);
     response.headers.set(
       'Access-Control-Allow-Methods',
       'GET, POST, PUT, PATCH, DELETE, OPTIONS'
@@ -31,6 +35,8 @@ export function middleware(request: NextRequest) {
       'Content-Type, Authorization, X-Requested-With'
     );
     response.headers.set('Access-Control-Allow-Credentials', 'true');
+    // Vary to ensure caches differentiate by Origin
+    response.headers.set('Vary', 'Origin');
 
     return response;
   }

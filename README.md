@@ -93,7 +93,8 @@ NEXTAUTH_URL="https://api.gamestats.win"
 NEXTAUTH_SECRET="openssl rand -base64 32"
 
 # CORS（モバイルアプリ用）
-ALLOWED_ORIGINS="capacitor://localhost"
+# 本番: 自ドメインのみ。開発時に限り localhost/Capacitor を追加
+ALLOWED_ORIGINS="https://gamestats.win,https://api.gamestats.win,capacitor://localhost"
 
 # API URL
 NEXT_PUBLIC_API_URL="https://api.gamestats.win"
@@ -113,6 +114,14 @@ ADMIN_EMAILS="admin@example.com"
 # CRON認証
 CRON_SECRET="openssl rand -base64 32"
 ```
+
+### 本番チェックリスト（要対応）
+- `NEXTAUTH_SECRET` を強力な乱数で設定（必須）
+- OAuth 資格情報（Google/Discord/LINE/Steam）を本番値で設定
+- `NEXTAUTH_URL="https://api.gamestats.win"` を設定済みであること
+- `ALLOWED_ORIGINS` は本番オリジンのみに絞る（必要時のみ localhost/Capacitor を追加）
+- レートリミットは本番で Redis/Upstash 等の永続ストアを使用（インメモリは開発用）
+- DB は localhost bind のまま外部到達不可を確認
 
 ## ドキュメント
 
