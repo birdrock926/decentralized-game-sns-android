@@ -33,22 +33,45 @@ export async function POST(
       return NextResponse.json({ error: 'Comment not found' }, { status: 404 });
     }
 
-    await prisma.report.create({
-      data: {
-        userId: session.user.id,
-        postId: comment.postId,
-        commentId: comment.id,
-        reportedUserId: comment.userId || undefined,
-        targetType: 'COMMENT',
-        reason,
-        details,
-      },
+    // トランザクションで重複チェックと作成を実行（レースコンディション防止）
+    await prisma.$transaction(async (tx) => {
+      // Check for existing pending report
+      const existingReport = await tx.report.findFirst({
+        where: {
+          userId: session.user.id,
+          commentId: comment.id,
+          targetType: 'COMMENT',
+          status: 'PENDING',
+        },
+      });
+
+      if (existingReport) {
+        throw new Error('ALREADY_REPORTED');
+      }
+
+      await tx.report.create({
+        data: {
+          userId: session.user.id,
+          postId: comment.postId,
+          commentId: comment.id,
+          reportedUserId: comment.userId || undefined,
+          targetType: 'COMMENT',
+          reason,
+          details,
+        },
+      });
     });
 
     return NextResponse.json({ success: true });
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json({ error: error.errors }, { status: 400 });
+    }
+    if (error instanceof Error && error.message === 'ALREADY_REPORTED') {
+      return NextResponse.json(
+        { error: 'You have already reported this comment' },
+        { status: 400 }
+      );
     }
     console.error('Report comment error:', error);
     return NextResponse.json({ error: 'Failed to report comment' }, { status: 500 });

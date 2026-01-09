@@ -22,23 +22,28 @@ export async function POST(
     const body = await request.json();
     const validatedData = banUserSchema.parse(body);
 
-    const user = await prisma.user.update({
-      where: { id: params.id },
-      data: {
-        isBanned: true,
-        bannedAt: new Date(),
-        bannedReason: validatedData.reason,
-      },
-    });
+    // BANとNotificationをトランザクションで実行
+    const user = await prisma.$transaction(async (tx) => {
+      const updated = await tx.user.update({
+        where: { id: params.id },
+        data: {
+          isBanned: true,
+          bannedAt: new Date(),
+          bannedReason: validatedData.reason,
+        },
+      });
 
-    // Create notification for the banned user
-    await prisma.notification.create({
-      data: {
-        userId: params.id,
-        type: 'ADMIN',
-        title: 'アカウントがBANされました',
-        message: `理由: ${validatedData.reason}`,
-      },
+      // Create notification for the banned user
+      await tx.notification.create({
+        data: {
+          userId: params.id,
+          type: 'ADMIN',
+          title: 'アカウントがBANされました',
+          message: `理由: ${validatedData.reason}`,
+        },
+      });
+
+      return updated;
     });
 
     return NextResponse.json(user);

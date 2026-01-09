@@ -3,10 +3,6 @@
 import { useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { Crown, Check } from 'lucide-react';
-import Button from '@/components/ui/Button';
-import apiClient from '@/lib/api-client';
-import { toast } from 'react-hot-toast';
-import { getSubscriptionProvider } from '@/lib/platform';
 
 interface Plan {
   id: string;
@@ -37,42 +33,7 @@ const PREMIUM_PLAN: Plan = {
 export default function SubscriptionCard() {
   const { data: session } = useSession();
   const [selectedPlan, setSelectedPlan] = useState<'MONTHLY' | 'YEARLY'>('MONTHLY');
-  const [loading, setLoading] = useState(false);
 
-  const provider = getSubscriptionProvider();
-
-  const handleSubscribe = async () => {
-    if (!session) {
-      toast.error('ログインが必要です');
-      return;
-    }
-
-    setLoading(true);
-
-    try {
-      if (provider === 'play-billing') {
-        // Google Play Billing（Android）
-        toast('Google Play開発中...', { icon: 'ℹ️' });
-        // TODO: Implement Play Billing
-      } else {
-        // Stripe（Web）
-        const response = await apiClient.post('/api/subscription/create', {
-          plan: selectedPlan,
-          provider: 'stripe',
-          paymentToken: 'test-token', // TODO: Implement Stripe
-        });
-
-        if (response.data.success) {
-          toast.success('プレミアムに登録しました！');
-          window.location.reload();
-        }
-      }
-    } catch (error: any) {
-      toast.error(error.response?.data?.error || 'エラーが発生しました');
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const isPremium = session?.user?.isPremium;
 
@@ -141,18 +102,14 @@ export default function SubscriptionCard() {
         </div>
       ) : (
         <div className="text-center">
-          <Button
-            onClick={handleSubscribe}
-            disabled={loading}
-            className="btn-primary px-8 py-3 text-lg"
-          >
-            {loading ? '処理中...' : `プレミアムに登録 (¥${selectedPlan === 'MONTHLY' ? PREMIUM_PLAN.price.monthly : PREMIUM_PLAN.price.yearly})`}
-          </Button>
-          <p className="text-gray-500 text-sm mt-4">
-            {provider === 'play-billing' ? 'Google Playで決済' : 'クレジットカードで決済'}
-          </p>
+          <div className="inline-flex items-center gap-2 bg-dark-800 text-gray-200 px-6 py-3 rounded-lg">
+            <span className="font-semibold">プレミアム機能は現在開発中です。</span>
+          </div>
+          <p className="text-gray-500 text-sm mt-4">今後のアップデートをお楽しみに。</p>
         </div>
       )}
     </div>
   );
 }
+
+

@@ -26,50 +26,55 @@ export async function POST(
       return NextResponse.json({ error: 'Post not found' }, { status: 404 });
     }
 
-    const existingReaction = await prisma.reaction.findUnique({
-      where: {
-        postId_userId: {
-          postId,
-          userId,
+    // トランザクションでリアクション処理を実行（レースコンディション防止）
+    const result = await prisma.$transaction(async (tx) => {
+      const existingReaction = await tx.reaction.findUnique({
+        where: {
+          postId_userId: {
+            postId,
+            userId,
+          },
         },
-      },
+      });
+
+      if (existingReaction?.type === 'like') {
+        await tx.reaction.delete({
+          where: { id: existingReaction.id },
+        });
+        return { liked: false };
+      }
+
+      if (existingReaction) {
+        await tx.reaction.update({
+          where: { id: existingReaction.id },
+          data: { type: 'like' },
+        });
+      } else {
+        await tx.reaction.create({
+          data: {
+            userId,
+            postId,
+            type: 'like',
+          },
+        });
+      }
+
+      if (post.userId && post.userId !== userId) {
+        await tx.notification.create({
+          data: {
+            userId: post.userId,
+            type: 'REACTION',
+            title: 'リアクションがありました',
+            message: `${session.user.name}さんがあなたの投稿に👍リアクションしました`,
+            link: `/posts/${postId}`,
+          },
+        });
+      }
+
+      return { liked: true };
     });
 
-    if (existingReaction?.type === 'like') {
-      await prisma.reaction.delete({
-        where: { id: existingReaction.id },
-      });
-      return NextResponse.json({ liked: false });
-    }
-
-    if (existingReaction) {
-      await prisma.reaction.update({
-        where: { id: existingReaction.id },
-        data: { type: 'like' },
-      });
-    } else {
-      await prisma.reaction.create({
-        data: {
-          userId,
-          postId,
-          type: 'like',
-        },
-      });
-    }
-
-    if (post.userId && post.userId !== userId) {
-      await prisma.notification.create({
-        data: {
-          userId: post.userId,
-          type: 'REACTION',
-          title: 'リアクションがありました',
-          message: `${session.user.name}さんがあなたの投稿に👍リアクションしました`,
-          link: `/posts/${postId}`,
-        },
-      });
-    }
-
-    return NextResponse.json({ liked: true });
+    return NextResponse.json(result);
   } catch (error) {
     console.error('Like post error:', error);
     return NextResponse.json({ error: 'Failed to like post' }, { status: 500 });

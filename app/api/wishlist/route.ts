@@ -81,41 +81,47 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const validatedData = addWishlistSchema.parse(body);
 
-    // Check if already in wishlist
-    const existing = await prisma.wishlist.findFirst({
-      where: {
-        userId: session.user.id,
-        gameId: validatedData.gameId,
-        platform: validatedData.platform,
-      },
-    });
+    // トランザクションで重複チェックと作成を実行（レースコンディション防止）
+    const wishlistItem = await prisma.$transaction(async (tx) => {
+      // Check if already in wishlist
+      const existing = await tx.wishlist.findFirst({
+        where: {
+          userId: session.user.id,
+          gameId: validatedData.gameId,
+          platform: validatedData.platform,
+        },
+      });
 
-    if (existing) {
-      return NextResponse.json(
-        { error: 'Game already in wishlist' },
-        { status: 400 }
-      );
-    }
+      if (existing) {
+        throw new Error('ALREADY_IN_WISHLIST');
+      }
 
-    // Add to wishlist
-    const wishlistItem = await prisma.wishlist.create({
-      data: {
-        userId: session.user.id,
-        gameId: validatedData.gameId,
-        gameName: validatedData.gameName,
-        gameImage: validatedData.gameImage,
-        platform: validatedData.platform,
-        addedPrice: validatedData.addedPrice,
-        currentPrice: validatedData.addedPrice, // Initialize with added price
-        targetPrice: validatedData.targetPrice,
-        notifyOnSale: validatedData.notifyOnSale,
-      },
+      // Add to wishlist
+      return tx.wishlist.create({
+        data: {
+          userId: session.user.id,
+          gameId: validatedData.gameId,
+          gameName: validatedData.gameName,
+          gameImage: validatedData.gameImage,
+          platform: validatedData.platform,
+          addedPrice: validatedData.addedPrice,
+          currentPrice: validatedData.addedPrice, // Initialize with added price
+          targetPrice: validatedData.targetPrice,
+          notifyOnSale: validatedData.notifyOnSale,
+        },
+      });
     });
 
     return NextResponse.json(wishlistItem);
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json({ error: error.errors }, { status: 400 });
+    }
+    if (error instanceof Error && error.message === 'ALREADY_IN_WISHLIST') {
+      return NextResponse.json(
+        { error: 'Game already in wishlist' },
+        { status: 400 }
+      );
     }
     console.error('Add to wishlist error:', error);
     return NextResponse.json(

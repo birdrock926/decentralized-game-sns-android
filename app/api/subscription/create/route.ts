@@ -48,28 +48,32 @@ export async function POST(request: Request) {
       endDate.setFullYear(endDate.getFullYear() + 1);
     }
 
-    // サブスクリプション作成
-    const subscription = await prisma.premiumSubscription.create({
-      data: {
-        userId: session.user.id,
-        plan,
-        status: 'ACTIVE',
-        startDate,
-        endDate,
-        autoRenew: true,
-        paymentMethod: provider,
-        transactionId: paymentToken,
-      },
-    });
+    // サブスクリプション作成とユーザー更新をトランザクションで実行
+    const subscription = await prisma.$transaction(async (tx) => {
+      const sub = await tx.premiumSubscription.create({
+        data: {
+          userId: session.user.id,
+          plan,
+          status: 'ACTIVE',
+          startDate,
+          endDate,
+          autoRenew: true,
+          paymentMethod: provider,
+          transactionId: paymentToken,
+        },
+      });
 
-    // ユーザーのプレミアムステータス更新
-    await prisma.user.update({
-      where: { id: session.user.id },
-      data: {
-        isPremium: true,
-        premiumSince: startDate,
-        premiumUntil: endDate,
-      },
+      // ユーザーのプレミアムステータス更新
+      await tx.user.update({
+        where: { id: session.user.id },
+        data: {
+          isPremium: true,
+          premiumSince: startDate,
+          premiumUntil: endDate,
+        },
+      });
+
+      return sub;
     });
 
     return NextResponse.json({

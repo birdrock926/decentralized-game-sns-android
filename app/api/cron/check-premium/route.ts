@@ -62,25 +62,28 @@ export async function POST(request: NextRequest) {
     // Update each user's premium status
     const updatePromises = expiredUsers.map(async (user) => {
       try {
-        // Update user's premium status
-        await prisma.user.update({
-          where: { id: user.id },
-          data: {
-            isPremium: false,
-            reviewColor: null,
-            hideAds: false,
-          },
-        });
+        // トランザクションでユーザー更新と通知作成を実行
+        await prisma.$transaction(async (tx) => {
+          // Update user's premium status
+          await tx.user.update({
+            where: { id: user.id },
+            data: {
+              isPremium: false,
+              reviewColor: null,
+              hideAds: false,
+            },
+          });
 
-        // Create notification for the user
-        await prisma.notification.create({
-          data: {
-            userId: user.id,
-            type: 'SYSTEM',
-            title: 'プレミアムメンバーシップの有効期限が切れました',
-            message: 'プレミアムメンバーシップの有効期限が切れました。継続するには、設定ページから再度購入してください。',
-            isRead: false,
-          },
+          // Create notification for the user
+          await tx.notification.create({
+            data: {
+              userId: user.id,
+              type: 'SYSTEM',
+              title: 'プレミアムメンバーシップの有効期限が切れました',
+              message: 'プレミアムメンバーシップの有効期限が切れました。継続するには、設定ページから再度購入してください。',
+              isRead: false,
+            },
+          });
         });
 
         console.log(`Updated premium status for user ${user.id} (${user.email})`);

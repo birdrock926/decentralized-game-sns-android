@@ -68,46 +68,49 @@ export async function POST(
       return NextResponse.json({ error: 'Post not found' }, { status: 404 });
     }
 
-    const existing = await prisma.reaction.findUnique({
-      where: {
-        postId_userId: {
-          postId,
-          userId,
+    // トランザクションでリアクション処理を実行（レースコンディション防止）
+    await prisma.$transaction(async (tx) => {
+      const existing = await tx.reaction.findUnique({
+        where: {
+          postId_userId: {
+            postId,
+            userId,
+          },
         },
-      },
-    });
+      });
 
-    // Toggle/remove when same reaction is sent again or null is provided
-    if (!selectedType || existing?.type === selectedType) {
-      if (existing) {
-        await prisma.reaction.delete({ where: { id: existing.id } });
+      // Toggle/remove when same reaction is sent again or null is provided
+      if (!selectedType || existing?.type === selectedType) {
+        if (existing) {
+          await tx.reaction.delete({ where: { id: existing.id } });
+        }
+      } else if (existing) {
+        await tx.reaction.update({
+          where: { id: existing.id },
+          data: { type: selectedType },
+        });
+      } else {
+        await tx.reaction.create({
+          data: {
+            postId,
+            userId,
+            type: selectedType,
+          },
+        });
       }
-    } else if (existing) {
-      await prisma.reaction.update({
-        where: { id: existing.id },
-        data: { type: selectedType },
-      });
-    } else {
-      await prisma.reaction.create({
-        data: {
-          postId,
-          userId,
-          type: selectedType,
-        },
-      });
-    }
 
-    if (post.userId && post.userId !== userId && selectedType) {
-      await prisma.notification.create({
-        data: {
-          userId: post.userId,
-          type: 'REACTION',
-          title: 'リアクションがありました',
-          message: `${session.user.name}さんがあなたの投稿にリアクションしました`,
-          link: `/posts/${postId}`,
-        },
-      });
-    }
+      if (post.userId && post.userId !== userId && selectedType) {
+        await tx.notification.create({
+          data: {
+            userId: post.userId,
+            type: 'REACTION',
+            title: 'リアクションがありました',
+            message: `${session.user.name}さんがあなたの投稿にリアクションしました`,
+            link: `/posts/${postId}`,
+          },
+        });
+      }
+    });
 
     const summary = await getReactionSummary(postId, userId);
     return NextResponse.json(summary);

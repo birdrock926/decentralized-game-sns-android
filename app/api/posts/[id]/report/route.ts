@@ -34,37 +34,43 @@ export async function POST(
       return NextResponse.json({ error: 'Post not found' }, { status: 404 });
     }
 
-    // Check if user already reported this post
-    const existingReport = await prisma.report.findFirst({
-      where: {
-        userId: session.user.id,
-        postId,
-        targetType: 'POST',
-        status: 'PENDING',
-      },
-    });
+    // トランザクションで重複チェックと作成を実行（レースコンディション防止）
+    const report = await prisma.$transaction(async (tx) => {
+      // Check if user already reported this post
+      const existingReport = await tx.report.findFirst({
+        where: {
+          userId: session.user.id,
+          postId,
+          targetType: 'POST',
+          status: 'PENDING',
+        },
+      });
 
-    if (existingReport) {
-      return NextResponse.json(
-        { error: 'You have already reported this post' },
-        { status: 400 }
-      );
-    }
+      if (existingReport) {
+        throw new Error('ALREADY_REPORTED');
+      }
 
-    const report = await prisma.report.create({
-      data: {
-        userId: session.user.id,
-        postId,
-        targetType: 'POST',
-        reason: validatedData.reason,
-        details: validatedData.details,
-      },
+      return tx.report.create({
+        data: {
+          userId: session.user.id,
+          postId,
+          targetType: 'POST',
+          reason: validatedData.reason,
+          details: validatedData.details,
+        },
+      });
     });
 
     return NextResponse.json(report);
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json({ error: error.errors }, { status: 400 });
+    }
+    if (error instanceof Error && error.message === 'ALREADY_REPORTED') {
+      return NextResponse.json(
+        { error: 'You have already reported this post' },
+        { status: 400 }
+      );
     }
     console.error('Report post error:', error);
     return NextResponse.json({ error: 'Failed to report post' }, { status: 500 });
