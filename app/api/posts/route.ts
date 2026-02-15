@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
+import { getSessionFromRequest } from '@/lib/auth-bearer';
 import { prisma } from '@/lib/prisma';
 import { z } from 'zod';
 import { withRateLimit } from '@/lib/with-rate-limit';
@@ -67,7 +66,7 @@ async function getOrCreateTag(name: string, tx?: any) {
 
 async function handleCreatePost(request: NextRequest) {
   try {
-    const session = await getServerSession(authOptions);
+    const session = await getSessionFromRequest(request);
     const body = await request.json();
     const validatedData = createPostSchema.parse(body);
     const resolvedLanguage = normalizeLanguage(
@@ -150,7 +149,7 @@ async function handleCreatePost(request: NextRequest) {
 
 export async function GET(request: NextRequest) {
   try {
-    const session = await getServerSession(authOptions);
+    const session = await getSessionFromRequest(request);
     const searchParams = request.nextUrl.searchParams;
 
     const { page, limit } = parsePagination(searchParams);

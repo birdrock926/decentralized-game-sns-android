@@ -1,27 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
+import { getSessionFromRequest } from '@/lib/auth-bearer';
 
 export const dynamic = 'force-dynamic';
 
 /**
  * Get current user information
  *
- * This endpoint allows mobile apps to retrieve user information using their session token
- *
- * Usage (Mobile App):
- * ```typescript
- * const response = await fetch('/api/auth/me', {
- *   headers: {
- *     'Cookie': `next-auth.session-token=${token}`
- *   }
- * });
- * const user = await response.json();
- * ```
+ * Supports both cookie-based sessions (web) and Bearer token (native apps).
  */
 export async function GET(request: NextRequest) {
   try {
-    const session = await getServerSession(authOptions);
+    const session = await getSessionFromRequest(request);
 
     if (!session?.user) {
       return NextResponse.json(
@@ -30,7 +19,6 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // Return user information
     return NextResponse.json({
       user: {
         id: session.user.id,

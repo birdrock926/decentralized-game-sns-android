@@ -1,6 +1,5 @@
 import { NextRequest } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
+import { getSessionFromRequest } from '@/lib/auth-bearer';
 import { prisma } from '@/lib/prisma';
 
 export const dynamic = 'force-dynamic';
@@ -21,7 +20,7 @@ export const dynamic = 'force-dynamic';
  * ```
  */
 export async function GET(request: NextRequest) {
-  const session = await getServerSession(authOptions);
+  const session = await getSessionFromRequest(request);
 
   if (!session?.user) {
     return new Response('Unauthorized', { status: 401 });
