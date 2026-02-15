@@ -368,6 +368,7 @@ DATABASE_URL="postgresql://gamestats_user:パスワード@localhost:5432/gamesta
 # NextAuth
 NEXTAUTH_URL="https://api.gamestats.win"
 NEXTAUTH_SECRET="ここにopenssl rand -base64 32の結果を貼る"
+MOBILE_JWT_SECRET="ここにopenssl rand -base64 32の結果を貼る"
 
 # CRON認証
 CRON_SECRET="ここにopenssl rand -base64 32の結果を貼る"
@@ -393,7 +394,7 @@ STEAM_SECRET=""
 
 **本番チェックポイント**
 - `NEXTAUTH_URL="https://api.gamestats.win"` を設定
-- `NEXTAUTH_SECRET` / `CRON_SECRET` は `openssl rand -base64 32` 等の強力な乱数で設定
+- `NEXTAUTH_SECRET` / `MOBILE_JWT_SECRET` / `CRON_SECRET` は `openssl rand -base64 32` 等の強力な乱数で設定
 - OAuth 資格情報を本番値で埋める（Google/Discord/LINE/Steam）
 - `ALLOWED_ORIGINS` は本番オリジンを最小限に（必要時のみ localhost/Capacitor を残す）
 - レートリミットは本番で Redis/Upstash 等の永続ストアを推奨（インメモリは開発用）

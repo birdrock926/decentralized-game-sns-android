@@ -9,6 +9,7 @@
 import { getServerSession } from 'next-auth';
 import { decode } from 'next-auth/jwt';
 import { authOptions } from './auth';
+import { getUserFromMobileAccessToken } from './mobile-auth';
 
 interface SessionUser {
   id: string;
@@ -52,44 +53,61 @@ export async function getSessionFromRequest(
   const rawToken = authHeader.slice(7);
   if (!rawToken) return null;
 
+  let nextAuthError: unknown = null;
   const secret = process.env.NEXTAUTH_SECRET;
+  if (secret) {
+    try {
+      const decoded = await decode({ token: rawToken, secret });
+      if (decoded) {
+        // Check expiry
+        if (typeof decoded.exp === 'number' && decoded.exp * 1000 < Date.now()) {
+          return null;
+        }
+
+        const user: SessionUser = {
+          id: decoded.id as string,
+          email: (decoded.email as string) || '',
+          name: (decoded.name as string) || '',
+          image: (decoded.picture as string) || '',
+          role: (decoded.role as string) || 'USER',
+          isBanned: (decoded.isBanned as boolean) || false,
+          isPremium: (decoded.isPremium as boolean) || false,
+          premiumUntil: decoded.premiumUntil ? new Date(decoded.premiumUntil as string) : null,
+          reviewColor: (decoded.reviewColor as string) || null,
+          hideAds: (decoded.hideAds as boolean) || false,
+          steamProfileUrl: decoded.steamProfileUrl as string | null | undefined,
+          showSteamProfile: decoded.showSteamProfile as boolean | undefined,
+        };
+
+        const expMs = typeof decoded.exp === 'number'
+          ? decoded.exp * 1000
+          : decoded.exp
+            ? Number(decoded.exp) * 1000
+            : Date.now();
+
+        return {
+          user,
+          expires: new Date(expMs + 30 * 24 * 60 * 60 * 1000).toISOString(),
+        };
+      }
+    } catch (err) {
+      nextAuthError = err;
+    }
+  }
+
+  const mobileUser = await getUserFromMobileAccessToken(rawToken);
+  if (mobileUser) {
+    return {
+      user: mobileUser,
+      expires: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+    };
+  }
+
   if (!secret) {
     console.error('[auth-bearer] NEXTAUTH_SECRET is not configured');
-    return null;
+  } else if (nextAuthError) {
+    console.error('[auth-bearer] Failed to decode JWT:', nextAuthError);
   }
 
-  try {
-    const decoded = await decode({ token: rawToken, secret });
-    if (!decoded) return null;
-
-    // Check expiry
-    if (typeof decoded.exp === 'number' && decoded.exp * 1000 < Date.now()) {
-      return null;
-    }
-
-    const user: SessionUser = {
-      id: decoded.id as string,
-      email: (decoded.email as string) || '',
-      name: (decoded.name as string) || '',
-      image: (decoded.picture as string) || '',
-      role: (decoded.role as string) || 'USER',
-      isBanned: (decoded.isBanned as boolean) || false,
-      isPremium: (decoded.isPremium as boolean) || false,
-      premiumUntil: decoded.premiumUntil ? new Date(decoded.premiumUntil as string) : null,
-      reviewColor: (decoded.reviewColor as string) || null,
-      hideAds: (decoded.hideAds as boolean) || false,
-      steamProfileUrl: decoded.steamProfileUrl as string | null | undefined,
-      showSteamProfile: decoded.showSteamProfile as boolean | undefined,
-    };
-
-    return {
-      user,
-      expires: new Date(
-        (decoded.exp ? decoded.exp * 1000 : Date.now()) + 30 * 24 * 60 * 60 * 1000
-      ).toISOString(),
-    };
-  } catch (err) {
-    console.error('[auth-bearer] Failed to decode JWT:', err);
-    return null;
-  }
+  return null;
 }

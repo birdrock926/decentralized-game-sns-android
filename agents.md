@@ -74,6 +74,7 @@ DATABASE_URL="postgresql://gamestats_user:PASSWORD@localhost:5432/gamestats_db"
 # NextAuth
 NEXTAUTH_URL="https://api.gamestats.win"
 NEXTAUTH_SECRET="openssl rand -base64 32"
+MOBILE_JWT_SECRET="openssl rand -base64 32"
 
 # CORS (Mobile app)
 ALLOWED_ORIGINS="capacitor://localhost"

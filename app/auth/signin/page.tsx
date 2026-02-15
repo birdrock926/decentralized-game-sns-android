@@ -2,7 +2,7 @@
 
 import { signIn } from 'next-auth/react';
 import { useSearchParams } from 'next/navigation';
-import { Suspense, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
@@ -14,11 +14,14 @@ function SignInContent() {
   const [loading, setLoading] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
 
-  const handleSignIn = async (provider: 'google' | 'twitter') => {
+  const providerParam = (searchParams.get('provider') || '') as 'google' | 'discord' | 'line' | 'steam' | '';
+
+  const handleSignIn = async (provider: 'google' | 'discord' | 'line' | 'steam') => {
     try {
       setLoading(true);
       setAuthError(null);
 
+      // Use the NextAuth signIn helper (POST + CSRF)
       const result = await signIn(provider, {
         callbackUrl,
         redirect: true,
@@ -35,6 +38,21 @@ function SignInContent() {
       setLoading(false);
     }
   };
+
+  const handleTwitterSignIn = async () => {
+    setAuthError('Twitterログインは現在無効です');
+  };
+
+  // Auto start provider sign-in when opened with ?provider=...
+  useEffect(() => {
+    if (!providerParam) return;
+    if (providerParam !== 'google' && providerParam !== 'discord' && providerParam !== 'line' && providerParam !== 'steam') {
+      return;
+    }
+    // Fire-and-forget; NextAuth will redirect away.
+    handleSignIn(providerParam);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [providerParam]);
 
   return (
     <div className="min-h-screen flex items-center justify-center px-4 py-12">
@@ -91,7 +109,7 @@ function SignInContent() {
             variant="ghost"
             size="lg"
             className="w-full"
-            onClick={() => handleSignIn('twitter')}
+            onClick={handleTwitterSignIn}
             disabled={loading}
           >
             <svg className="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 24 24">

@@ -91,6 +91,7 @@ DATABASE_URL="postgresql://user:password@localhost:5432/gamestats_db"
 # NextAuth
 NEXTAUTH_URL="https://api.gamestats.win"
 NEXTAUTH_SECRET="openssl rand -base64 32"
+MOBILE_JWT_SECRET="openssl rand -base64 32"
 
 # CORS（モバイルアプリ用）
 # 本番: 自ドメインのみ。開発時に限り localhost/Capacitor を追加
@@ -117,6 +118,7 @@ CRON_SECRET="openssl rand -base64 32"
 
 ### 本番チェックリスト（要対応）
 - `NEXTAUTH_SECRET` を強力な乱数で設定（必須）
+- `MOBILE_JWT_SECRET` を強力な乱数で設定（必須）
 - OAuth 資格情報（Google/Discord/LINE/Steam）を本番値で設定
 - `NEXTAUTH_URL="https://api.gamestats.win"` を設定済みであること
 - `ALLOWED_ORIGINS` は本番オリジンのみに絞る（必要時のみ localhost/Capacitor を追加）
