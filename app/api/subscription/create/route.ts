@@ -21,24 +21,6 @@ export async function POST(request: Request) {
     const body = await request.json();
     const { plan, provider, paymentToken } = createSubscriptionSchema.parse(body);
 
-    // 既存のアクティブなサブスクリプション確認
-    const existingSubscription = await prisma.premiumSubscription.findFirst({
-      where: {
-        userId: session.user.id,
-        status: 'ACTIVE',
-        endDate: {
-          gte: new Date(),
-        },
-      },
-    });
-
-    if (existingSubscription) {
-      return NextResponse.json(
-        { error: 'Active subscription already exists' },
-        { status: 400 }
-      );
-    }
-
     // プラン期間計算
     const startDate = new Date();
     const endDate = new Date();
@@ -48,8 +30,23 @@ export async function POST(request: Request) {
       endDate.setFullYear(endDate.getFullYear() + 1);
     }
 
-    // サブスクリプション作成とユーザー更新をトランザクションで実行
+    // サブスクリプション作成とユーザー更新をトランザクションで実行（レースコンディション防止）
     const subscription = await prisma.$transaction(async (tx) => {
+      // 既存のアクティブなサブスクリプション確認（トランザクション内）
+      const existingSubscription = await tx.premiumSubscription.findFirst({
+        where: {
+          userId: session.user.id,
+          status: 'ACTIVE',
+          endDate: {
+            gte: new Date(),
+          },
+        },
+      });
+
+      if (existingSubscription) {
+        throw new Error('ACTIVE_SUBSCRIPTION_EXISTS');
+      }
+
       const sub = await tx.premiumSubscription.create({
         data: {
           userId: session.user.id,
@@ -85,6 +82,15 @@ export async function POST(request: Request) {
       },
     });
   } catch (error) {
+    if (error instanceof Error && error.message === 'ACTIVE_SUBSCRIPTION_EXISTS') {
+      return NextResponse.json(
+        { error: 'Active subscription already exists' },
+        { status: 400 }
+      );
+    }
+    if (error instanceof z.ZodError) {
+      return NextResponse.json({ error: error.errors }, { status: 400 });
+    }
     console.error('Subscription creation error:', error);
     return NextResponse.json(
       { error: 'Failed to create subscription' },

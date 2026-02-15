@@ -2,6 +2,11 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { z } from 'zod';
+
+const restoreSchema = z.object({
+  action: z.enum(['restore']),
+});
 
 export const dynamic = 'force-dynamic';
 
@@ -108,7 +113,7 @@ export async function PATCH(
     }
 
     const body = await request.json();
-    const { action } = body;
+    const { action } = restoreSchema.parse(body);
 
     const post = await prisma.post.findUnique({
       where: { id: params.id },
@@ -133,6 +138,9 @@ export async function PATCH(
 
     return NextResponse.json({ error: 'Invalid action' }, { status: 400 });
   } catch (error) {
+    if (error instanceof z.ZodError) {
+      return NextResponse.json({ error: error.errors }, { status: 400 });
+    }
     console.error('Update admin post error:', error);
     return NextResponse.json({ error: 'Failed to update post' }, { status: 500 });
   }

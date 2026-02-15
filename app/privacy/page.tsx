@@ -14,7 +14,7 @@ export default function PrivacyPage() {
 
         <Card className="p-8">
           <div className="prose prose-invert max-w-none">
-            <p className="text-gray-400 mb-6">最終更新日: 2025年1月1日</p>
+            <p className="text-gray-400 mb-6">最終更新日: 2026年1月17日</p>
 
             <section className="mb-8">
               <h2 className="text-2xl font-bold mb-4">1. 個人情報の定義</h2>

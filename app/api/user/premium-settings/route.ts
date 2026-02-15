@@ -23,7 +23,7 @@ export async function PATCH(request: NextRequest) {
     const { reviewColor, hideAds } = body;
 
     // Validate inputs
-    const updateData: any = {};
+    const updateData: { reviewColor?: string; hideAds?: boolean } = {};
 
     if (reviewColor !== undefined) {
       // Validate hex color format

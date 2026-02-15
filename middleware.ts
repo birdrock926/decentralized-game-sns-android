@@ -49,8 +49,8 @@ function getAllowedOrigin(request: NextRequest): string {
 
   // 許可するオリジンのリスト
   const allowedOrigins = [
-    process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000',
-    'http://localhost:3000',
+    process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3001',
+    'http://localhost:3001',
     'http://localhost:19006', // Expo dev server
     'http://localhost:8081',  // React Native Metro
     'capacitor://localhost',  // Capacitor iOS
@@ -67,8 +67,8 @@ function getAllowedOrigin(request: NextRequest): string {
     return origin;
   }
 
-  // デフォルトは環境変数または localhost:3000
-  return process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+  // デフォルトは環境変数または localhost:3001
+  return process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3001';
 }
 
 export const config = {

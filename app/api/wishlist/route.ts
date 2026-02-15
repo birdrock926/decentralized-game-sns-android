@@ -36,7 +36,7 @@ export async function GET(request: NextRequest) {
     const searchParams = request.nextUrl.searchParams;
     const platform = searchParams.get('platform');
 
-    const where: any = {
+    const where: { userId: string; platform?: string } = {
       userId: session.user.id,
     };
 

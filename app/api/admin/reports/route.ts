@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { parsePagination } from '@/lib/validators/pagination';
+import { z } from 'zod';
 
 export const dynamic = 'force-dynamic';
 
@@ -71,6 +72,9 @@ export async function GET(request: NextRequest) {
       },
     });
   } catch (error) {
+    if (error instanceof z.ZodError) {
+      return NextResponse.json({ error: error.errors }, { status: 400 });
+    }
     console.error('Get admin reports error:', error);
     return NextResponse.json({ error: 'Failed to fetch reports' }, { status: 500 });
   }

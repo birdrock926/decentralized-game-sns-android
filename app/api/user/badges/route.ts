@@ -9,6 +9,7 @@ export const dynamic = 'force-dynamic';
 
 const assignSchema = z.object({
   code: z.string().min(2).max(50),
+  targetUserId: z.string().min(1), // Required: which user to assign the badge to
   level: z.number().int().min(1).max(10).optional(),
   note: z.string().max(200).optional(),
 });
@@ -43,12 +44,23 @@ export async function POST(request: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
 
-    if (!session?.user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    // Only ADMIN can assign badges to users
+    if (!session?.user || session.user.role !== 'ADMIN') {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
     const body = await request.json();
     const validated = assignSchema.parse(body);
+
+    // Verify target user exists
+    const targetUser = await prisma.user.findUnique({
+      where: { id: validated.targetUserId },
+      select: { id: true },
+    });
+
+    if (!targetUser) {
+      return NextResponse.json({ error: 'Target user not found' }, { status: 404 });
+    }
 
     await ensureDefaultBadges();
 
@@ -63,7 +75,7 @@ export async function POST(request: NextRequest) {
     const userBadge = await prisma.userBadge.upsert({
       where: {
         userId_badgeId: {
-          userId: session.user.id,
+          userId: validated.targetUserId,
           badgeId: badge.id,
         },
       },
@@ -72,7 +84,7 @@ export async function POST(request: NextRequest) {
         note: validated.note,
       },
       create: {
-        userId: session.user.id,
+        userId: validated.targetUserId,
         badgeId: badge.id,
         level: validated.level ?? 1,
         note: validated.note,

@@ -149,4 +149,10 @@ export const RateLimitPresets = {
     windowMs: 60 * 60 * 1000,
     maxRequests: 50,
   },
+
+  // Report: 10 reports per hour (abuse prevention)
+  report: {
+    windowMs: 60 * 60 * 1000,
+    maxRequests: 10,
+  },
 };

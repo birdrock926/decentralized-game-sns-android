@@ -2,6 +2,15 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
+import { z } from 'zod';
+
+const updateProfileSchema = z.object({
+  name: z.string().min(1).max(50).optional(),
+  bio: z.string().max(200).optional(),
+  location: z.string().max(50).optional(),
+  website: z.string().url().max(200).optional().or(z.literal('')),
+  showSteamProfile: z.boolean().optional(),
+});
 
 export const dynamic = 'force-dynamic';
 
@@ -84,7 +93,8 @@ export async function PATCH(
     }
 
     const body = await request.json();
-    const { name, bio, location, website, showSteamProfile } = body;
+    const validatedData = updateProfileSchema.parse(body);
+    const { name, bio, location, website, showSteamProfile } = validatedData;
 
     if (showSteamProfile) {
       const steamLinked = await prisma.user.findUnique({
@@ -126,6 +136,9 @@ export async function PATCH(
 
     return NextResponse.json(updatedUser);
   } catch (error) {
+    if (error instanceof z.ZodError) {
+      return NextResponse.json({ error: error.errors }, { status: 400 });
+    }
     console.error('Update user profile error:', error);
     return NextResponse.json({ error: 'Failed to update user profile' }, { status: 500 });
   }

@@ -30,22 +30,22 @@ export async function POST(
       return NextResponse.json({ error: 'User not found' }, { status: 404 });
     }
 
-    // Check if already following
-    const existingFollow = await prisma.follow.findUnique({
-      where: {
-        followerId_followingId: {
-          followerId: session.user.id,
-          followingId: userId,
-        },
-      },
-    });
-
-    if (existingFollow) {
-      return NextResponse.json({ error: 'Already following' }, { status: 400 });
-    }
-
-    // Create follow relationship
+    // トランザクションでフォロー処理を実行（レースコンディション防止）
     await prisma.$transaction(async (tx) => {
+      // Check if already following
+      const existingFollow = await tx.follow.findUnique({
+        where: {
+          followerId_followingId: {
+            followerId: session.user.id,
+            followingId: userId,
+          },
+        },
+      });
+
+      if (existingFollow) {
+        throw new Error('ALREADY_FOLLOWING');
+      }
+
       await tx.follow.create({
         data: {
           followerId: session.user.id,
@@ -78,6 +78,9 @@ export async function POST(
 
     return NextResponse.json({ success: true });
   } catch (error) {
+    if (error instanceof Error && error.message === 'ALREADY_FOLLOWING') {
+      return NextResponse.json({ error: 'Already following' }, { status: 400 });
+    }
     console.error('Follow user error:', error);
     return NextResponse.json({ error: 'Failed to follow user' }, { status: 500 });
   }

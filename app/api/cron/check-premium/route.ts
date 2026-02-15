@@ -1,7 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import crypto from 'crypto';
 
 export const dynamic = 'force-dynamic';
+
+/**
+ * Secure constant-time string comparison to prevent timing attacks
+ */
+function secureCompare(a: string, b: string): boolean {
+  const bufA = Buffer.from(a);
+  const bufB = Buffer.from(b);
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
 
 /**
  * Cron job to check and update expired premium memberships
@@ -29,9 +40,9 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Check authorization
-    const token = authHeader?.replace('Bearer ', '');
-    if (token !== cronSecret) {
+    // Check authorization using timing-safe comparison
+    const token = authHeader?.replace('Bearer ', '') || '';
+    if (!secureCompare(token, cronSecret)) {
       console.warn('Unauthorized cron job attempt');
       return NextResponse.json(
         { error: 'Unauthorized' },
@@ -140,8 +151,8 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const token = authHeader?.replace('Bearer ', '');
-  if (token !== cronSecret) {
+  const token = authHeader?.replace('Bearer ', '') || '';
+  if (!secureCompare(token, cronSecret)) {
     return NextResponse.json(
       { error: 'Unauthorized' },
       { status: 401 }
