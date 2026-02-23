@@ -10,9 +10,6 @@ const addWishlistSchema = z.object({
   gameName: z.string(),
   gameImage: z.string().optional(),
   platform: z.enum(['steam']),
-  addedPrice: z.string().optional(),
-  targetPrice: z.string().optional(),
-  notifyOnSale: z.boolean().default(true),
 });
 
 // GET Wishlist
@@ -22,14 +19,6 @@ export async function GET(request: NextRequest) {
 
     if (!session?.user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    // Check if user is premium
-    if (!session.user.isPremium) {
-      return NextResponse.json(
-        { error: 'Premium subscription required for wishlist feature' },
-        { status: 403 }
-      );
     }
 
     const searchParams = request.nextUrl.searchParams;
@@ -69,18 +58,9 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    // Check if user is premium
-    if (!session.user.isPremium) {
-      return NextResponse.json(
-        { error: 'Premium subscription required for wishlist feature' },
-        { status: 403 }
-      );
-    }
-
     const body = await request.json();
     const validatedData = addWishlistSchema.parse(body);
 
-    // トランザクションで重複チェックと作成を実行（レースコンディション防止）
     const wishlistItem = await prisma.$transaction(async (tx) => {
       // Check if already in wishlist
       const existing = await tx.wishlist.findFirst({
@@ -103,10 +83,6 @@ export async function POST(request: NextRequest) {
           gameName: validatedData.gameName,
           gameImage: validatedData.gameImage,
           platform: validatedData.platform,
-          addedPrice: validatedData.addedPrice,
-          currentPrice: validatedData.addedPrice, // Initialize with added price
-          targetPrice: validatedData.targetPrice,
-          notifyOnSale: validatedData.notifyOnSale,
         },
       });
     });

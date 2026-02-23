@@ -18,10 +18,6 @@ interface SessionUser {
   image: string;
   role: string;
   isBanned: boolean;
-  isPremium: boolean;
-  premiumUntil: Date | null;
-  reviewColor: string | null;
-  hideAds: boolean;
   steamProfileUrl?: string | null;
   showSteamProfile?: boolean;
 }
@@ -71,10 +67,6 @@ export async function getSessionFromRequest(
           image: (decoded.picture as string) || '',
           role: (decoded.role as string) || 'USER',
           isBanned: (decoded.isBanned as boolean) || false,
-          isPremium: (decoded.isPremium as boolean) || false,
-          premiumUntil: decoded.premiumUntil ? new Date(decoded.premiumUntil as string) : null,
-          reviewColor: (decoded.reviewColor as string) || null,
-          hideAds: (decoded.hideAds as boolean) || false,
           steamProfileUrl: decoded.steamProfileUrl as string | null | undefined,
           showSteamProfile: decoded.showSteamProfile as boolean | undefined,
         };

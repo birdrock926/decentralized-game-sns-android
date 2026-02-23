@@ -16,10 +16,6 @@ export interface MobileSessionUser {
   image: string;
   role: string;
   isBanned: boolean;
-  isPremium: boolean;
-  premiumUntil: Date | null;
-  reviewColor: string | null;
-  hideAds: boolean;
   steamProfileUrl?: string | null;
   showSteamProfile?: boolean;
 }
@@ -142,10 +138,6 @@ export async function getUserFromMobileAccessToken(
       image: true,
       role: true,
       isBanned: true,
-      isPremium: true,
-      premiumUntil: true,
-      reviewColor: true,
-      hideAds: true,
       steamProfileUrl: true,
       showSteamProfile: true,
     },
@@ -160,10 +152,6 @@ export async function getUserFromMobileAccessToken(
     image: user.image || '',
     role: user.role,
     isBanned: user.isBanned,
-    isPremium: user.isPremium,
-    premiumUntil: user.premiumUntil,
-    reviewColor: user.reviewColor,
-    hideAds: user.hideAds,
     steamProfileUrl: user.steamProfileUrl,
     showSteamProfile: user.showSteamProfile ?? undefined,
   };

@@ -62,8 +62,6 @@ export async function GET(
             id: true,
             name: true,
             image: true,
-            isPremium: true,
-            reviewColor: true,
             badges: {
               include: { badge: true },
               orderBy: [
@@ -115,13 +113,11 @@ export async function GET(
       ...rest,
       user: user
         ? {
-            id: user.id,
-            name: user.name,
-            displayName: user.name,
-            image: user.image,
-            isPremium: user.isPremium,
-            reviewColor: user.reviewColor,
-          }
+          id: user.id,
+          name: user.name,
+          displayName: user.name,
+          image: user.image,
+        }
         : null,
       tags: postTags.map((pt: any) => pt.tag),
       reactionCounts,

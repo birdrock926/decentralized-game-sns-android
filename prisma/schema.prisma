@@ -35,12 +35,6 @@ model User {
   followersCount   Int       @default(0) // Cache for performance
   followingCount   Int       @default(0) // Cache for performance
 
-  // Premium features
-  isPremium    Boolean   @default(false)
-  premiumSince DateTime?
-  premiumUntil DateTime?
-  reviewColor  String? // Custom color for premium users' reviews (hex code)
-  hideAds      Boolean   @default(false) // Premium: ad-free experience
   useSteamAvatar Boolean @default(false) // If true and Steam linked, use Steam avatar URL
 
   createdAt DateTime @default(now())
@@ -55,7 +49,6 @@ model User {
   notifications Notification[]
   following     Follow[]              @relation("UserFollows")
   followers     Follow[]              @relation("UserFollowers")
-  subscriptions PremiumSubscription[]
   wishlists     Wishlist[]
   reactions     Reaction[]
   badges        UserBadge[]
@@ -68,8 +61,6 @@ model User {
   @@index([email])
   @@index([role])
   @@index([postsCount]) // For sorting by activity
-  @@index([isPremium])
-  @@index([isPremium, premiumUntil]) // For cron job to check expired premiums
 }
 
 model Account {
@@ -173,7 +164,7 @@ model Post {
   tags          String? // JSON array of tags (backward compatibility)
   isAnonymous   Boolean   @default(false)
   anonymousName String? // Display name for anonymous posts
-  priorityBoost Int       @default(0) // Premium users get higher priority in listings
+
   allowComments Boolean   @default(true)
   isDeleted     Boolean   @default(false)
   deletedAt     DateTime?
@@ -195,7 +186,7 @@ model Post {
   @@index([createdAt])
   @@index([isDeleted])
   @@index([isAnonymous])
-  @@index([priorityBoost])
+
   @@index([gameId, createdAt]) // For fetching game reviews sorted by date
   @@index([platform, gameId, createdAt]) // For platform-specific game queries
   @@index([isDeleted, createdAt]) // For filtering active posts
@@ -360,28 +351,7 @@ model PostTag {
   @@index([tagId])
 }
 
-// Premium Subscription Model
-model PremiumSubscription {
-  id            String   @id @default(cuid())
-  userId        String
-  plan          String // "MONTHLY", "YEARLY"
-  status        String   @default("ACTIVE") // "ACTIVE", "CANCELLED", "EXPIRED", "PENDING"
-  startDate     DateTime @default(now())
-  endDate       DateTime
-  autoRenew     Boolean  @default(true)
-  paymentMethod String? // Future: for in-app purchase tracking
-  transactionId String? // Future: for in-app purchase verification
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([userId])
-  @@index([status])
-  @@index([endDate])
-}
-
-// Wishlist Model (Premium feature)
+// Wishlist Model
 model Wishlist {
   id           String    @id @default(cuid())
   userId       String
@@ -389,11 +359,6 @@ model Wishlist {
   gameName     String
   gameImage    String?
   platform     String // "steam" or "itch"
-  addedPrice   String? // Price when added to wishlist
-  currentPrice String? // Latest price (updated by cron)
-  targetPrice  String? // User's desired price (optional)
-  notifyOnSale Boolean   @default(true) // Send notification on sale
-  lastNotified DateTime? // Last sale notification sent
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 
@@ -402,8 +367,6 @@ model Wishlist {
   @@unique([userId, gameId, platform])
   @@index([userId])
   @@index([gameId])
-  @@index([notifyOnSale])
-  @@index([notifyOnSale, lastNotified]) // For cron job to check price alerts
 }
 
 // Trending Games Model

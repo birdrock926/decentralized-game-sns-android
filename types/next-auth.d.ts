@@ -6,10 +6,6 @@ declare module "next-auth" {
       id: string;
       role: string; // "USER", "ADMIN", or "MODERATOR"
       isBanned: boolean;
-      isPremium: boolean;
-      premiumUntil: Date | null;
-      reviewColor: string | null;
-      hideAds: boolean;
       steamProfileUrl?: string | null;
       showSteamProfile?: boolean;
     } & DefaultSession["user"];

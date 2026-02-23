@@ -2,6 +2,7 @@
 
 import { useSession, signOut } from 'next-auth/react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Bell, Menu, Search, User, LogOut, Settings, Shield } from 'lucide-react';
 import { useState } from 'react';
 import Avatar from '@/components/ui/Avatar';
@@ -20,6 +21,7 @@ interface Notification {
 
 export default function Header() {
   const { data: session } = useSession();
+  const router = useRouter();
   const { t } = useTranslation();
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
@@ -114,28 +116,37 @@ export default function Header() {
                           <p className="text-sm text-gray-400">{session.user?.email}</p>
                         </div>
                         <div className="py-2">
-                          <Link
-                            href={`/users/${session.user.id}`}
-                            className="flex items-center gap-2 px-4 py-2 text-gray-300 hover:bg-dark-700 transition-colors"
+                          <button
+                            onClick={() => {
+                              setShowUserMenu(false);
+                              router.push(`/users/${session.user.id}`);
+                            }}
+                            className="flex items-center gap-2 w-full px-4 py-2 text-gray-300 hover:bg-dark-700 transition-colors"
                           >
                             <User size={18} />
                             <span>{t('nav.profile')}</span>
-                          </Link>
-                          <Link
-                            href="/settings"
-                            className="flex items-center gap-2 px-4 py-2 text-gray-300 hover:bg-dark-700 transition-colors"
+                          </button>
+                          <button
+                            onClick={() => {
+                              setShowUserMenu(false);
+                              router.push('/settings');
+                            }}
+                            className="flex items-center gap-2 w-full px-4 py-2 text-gray-300 hover:bg-dark-700 transition-colors"
                           >
                             <Settings size={18} />
                             <span>{t('nav.settings')}</span>
-                          </Link>
+                          </button>
                           {session.user.role === 'ADMIN' && (
-                            <Link
-                              href="/admin"
-                              className="flex items-center gap-2 px-4 py-2 text-primary-400 hover:bg-dark-700 transition-colors"
+                            <button
+                              onClick={() => {
+                                setShowUserMenu(false);
+                                router.push('/admin');
+                              }}
+                              className="flex items-center gap-2 w-full px-4 py-2 text-primary-400 hover:bg-dark-700 transition-colors"
                             >
                               <Shield size={18} />
                               <span>{t('nav.admin')}</span>
-                            </Link>
+                            </button>
                           )}
                           <button
                             onClick={() => signOut()}

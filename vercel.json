@@ -1,9 +1,2 @@
 {
-  "crons": [
-    {
-      "path": "/api/cron/check-premium",
-      "schedule": "0 0 * * *"
-    }
-  ]
 }
-

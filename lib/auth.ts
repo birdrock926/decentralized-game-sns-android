@@ -44,30 +44,30 @@ export const buildAuthOptions = (request?: NextRequest): NextAuthOptions => ({
   providers: [
     googleClientId && googleClientSecret
       ? GoogleProvider({
-          clientId: googleClientId,
-          clientSecret: googleClientSecret,
-        })
+        clientId: googleClientId,
+        clientSecret: googleClientSecret,
+      })
       : null,
     discordClientId && discordClientSecret
       ? DiscordProvider({
-          clientId: discordClientId,
-          clientSecret: discordClientSecret,
-        })
+        clientId: discordClientId,
+        clientSecret: discordClientSecret,
+      })
       : null,
     lineClientId && lineClientSecret
       ? LineProvider({
-          clientId: lineClientId,
-          clientSecret: lineClientSecret,
-        })
+        clientId: lineClientId,
+        clientSecret: lineClientSecret,
+      })
       : null,
     steamSecret && process.env.NEXTAUTH_URL
       ? SteamProvider(
-          request ?? ({ url: process.env.NEXTAUTH_URL } as any),
-          {
-            clientSecret: steamSecret,
-            callbackUrl: `${process.env.NEXTAUTH_URL}/api/auth/callback`,
-          }
-        )
+        request ?? ({ url: process.env.NEXTAUTH_URL } as any),
+        {
+          clientSecret: steamSecret,
+          callbackUrl: `${process.env.NEXTAUTH_URL}/api/auth/callback`,
+        }
+      )
       : null,
   ].filter(Boolean),
   callbacks: {
@@ -83,10 +83,6 @@ export const buildAuthOptions = (request?: NextRequest): NextAuthOptions => ({
             image: true,
             role: true,
             isBanned: true,
-            isPremium: true,
-            premiumUntil: true,
-            reviewColor: true,
-            hideAds: true,
             steamProfileUrl: true,
             showSteamProfile: true,
           },
@@ -99,10 +95,6 @@ export const buildAuthOptions = (request?: NextRequest): NextAuthOptions => ({
           token.picture = dbUser.image;
           token.role = dbUser.role;
           token.isBanned = dbUser.isBanned;
-          token.isPremium = dbUser.isPremium;
-          token.premiumUntil = dbUser.premiumUntil;
-          token.reviewColor = dbUser.reviewColor;
-          token.hideAds = dbUser.hideAds;
           token.steamProfileUrl = dbUser.steamProfileUrl;
           token.showSteamProfile = dbUser.showSteamProfile;
         }
@@ -119,10 +111,6 @@ export const buildAuthOptions = (request?: NextRequest): NextAuthOptions => ({
             image: true,
             role: true,
             isBanned: true,
-            isPremium: true,
-            premiumUntil: true,
-            reviewColor: true,
-            hideAds: true,
             steamProfileUrl: true,
             showSteamProfile: true,
           },
@@ -132,10 +120,7 @@ export const buildAuthOptions = (request?: NextRequest): NextAuthOptions => ({
           token.name = dbUser.name;
           token.picture = dbUser.image;
           token.role = dbUser.role;
-          token.isPremium = dbUser.isPremium;
-          token.premiumUntil = dbUser.premiumUntil;
-          token.reviewColor = dbUser.reviewColor;
-          token.hideAds = dbUser.hideAds;
+          token.isBanned = dbUser.isBanned;
           token.steamProfileUrl = dbUser.steamProfileUrl;
           token.showSteamProfile = dbUser.showSteamProfile;
         }
@@ -151,10 +136,6 @@ export const buildAuthOptions = (request?: NextRequest): NextAuthOptions => ({
         session.user.image = token.picture as string;
         session.user.role = token.role as string;
         session.user.isBanned = token.isBanned as boolean;
-        session.user.isPremium = token.isPremium as boolean;
-        session.user.premiumUntil = token.premiumUntil as Date | null;
-        session.user.reviewColor = token.reviewColor as string | null;
-        session.user.hideAds = token.hideAds as boolean;
         session.user.steamProfileUrl = token.steamProfileUrl as string | null | undefined;
         session.user.showSteamProfile = token.showSteamProfile as boolean | undefined;
       }

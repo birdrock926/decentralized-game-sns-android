@@ -80,11 +80,6 @@ async function handleCreatePost(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    // Get premium user boost value
-    let priorityBoost = 0;
-    if (!isAnonymous && session?.user?.isPremium) {
-      priorityBoost = 10; // Premium users get +10 priority boost
-    }
 
     // Use transaction for consistency
     const result = await prisma.$transaction(async (tx) => {
@@ -102,7 +97,6 @@ async function handleCreatePost(request: NextRequest) {
           language: resolvedLanguage,
           isAnonymous,
           anonymousName: isAnonymous ? (validatedData.anonymousName || 'Anonymous') : null,
-          priorityBoost,
           allowComments: validatedData.allowComments ?? true,
         },
       });
@@ -204,8 +198,6 @@ export async function GET(request: NextRequest) {
             id: true,
             name: true,
             image: true,
-            isPremium: true,
-            reviewColor: true,
             badges: {
               include: { badge: true },
               orderBy: [
@@ -235,9 +227,6 @@ export async function GET(request: NextRequest) {
         },
       },
       orderBy: [
-        {
-          priorityBoost: 'desc',
-        },
         {
           createdAt: 'desc',
         },
@@ -273,13 +262,11 @@ export async function GET(request: NextRequest) {
         ...rest,
         user: user
           ? {
-              id: user.id,
-              name: user.name,
-              displayName: user.name,
-              image: user.image,
-              isPremium: user.isPremium,
-              reviewColor: user.reviewColor,
-            }
+            id: user.id,
+            name: user.name,
+            displayName: user.name,
+            image: user.image,
+          }
           : null,
         tags: postTags.map((pt: any) => pt.tag),
         reactionCounts,
