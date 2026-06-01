@@ -1,0 +1,421 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id               String    @id @default(cuid())
+  name             String?
+  email            String?   @unique
+  emailVerified    DateTime?
+  image            String?
+  bio              String? // User bio/description
+  location         String? // User location
+  website          String? // User website URL
+  // Social identities
+  discordId        String?   @unique
+  discordUsername  String?
+  steamId          String?   @unique
+  steamProfileUrl  String?
+  showSteamProfile Boolean   @default(false)
+  lineId           String?   @unique
+  lineDisplayName  String?
+  role             String    @default("USER") // "USER", "ADMIN", "MODERATOR"
+  isBanned         Boolean   @default(false)
+  bannedAt         DateTime?
+  bannedReason     String?
+  postsCount       Int       @default(0) // Cache for performance
+  followersCount   Int       @default(0) // Cache for performance
+  followingCount   Int       @default(0) // Cache for performance
+
+  useSteamAvatar Boolean @default(false) // If true and Steam linked, use Steam avatar URL
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  accounts      Account[]
+  sessions      Session[]
+  posts         Post[]
+  likes         Like[]
+  reports         Report[]              @relation("Reporter")
+  receivedReports Report[]              @relation("ReportedUser")
+  notifications Notification[]
+  following     Follow[]              @relation("UserFollows")
+  followers     Follow[]              @relation("UserFollowers")
+  wishlists     Wishlist[]
+  reactions     Reaction[]
+  badges        UserBadge[]
+  contactRequests ContactRequest[]
+  comments      Comment[]
+  mobileAuthStates MobileAuthState[]
+  mobileAuthCodes  MobileAuthExchangeCode[]
+  mobileRefreshTokens MobileRefreshToken[]
+
+  @@index([email])
+  @@index([role])
+  @@index([postsCount]) // For sorting by activity
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expires]) // For session cleanup
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model MobileAuthState {
+  id                 String   @id @default(cuid())
+  provider           String
+  state              String   @unique
+  codeVerifier       String?
+  codeChallenge      String?
+  codeChallengeMethod String?
+  nonce              String?
+  redirectUri        String
+  expiresAt          DateTime
+  createdAt          DateTime @default(now())
+  user               User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId             String?
+
+  @@index([provider])
+  @@index([expiresAt])
+}
+
+model MobileAuthExchangeCode {
+  id         String   @id @default(cuid())
+  codeHash   String   @unique
+  userId     String
+  redirectUri String?
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  usedAt     DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model MobileRefreshToken {
+  id            String   @id @default(cuid())
+  tokenHash     String   @unique
+  userId        String
+  expiresAt     DateTime
+  createdAt     DateTime @default(now())
+  revokedAt     DateTime?
+  rotatedFromId String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model Post {
+  id            String    @id @default(cuid())
+  userId        String? // Nullable for anonymous posts
+  gameId        String // Steam AppID or Itch.io game ID
+  gameName      String
+  gameImage     String?
+  platform      String // "steam" or "itch"
+  language      String? // IETF language tag of client at post time
+  title         String
+  content       String
+  rating        Int? // 1-5 stars
+  tags          String? // JSON array of tags (backward compatibility)
+  isAnonymous   Boolean   @default(false)
+  anonymousName String? // Display name for anonymous posts
+
+  allowComments Boolean   @default(true)
+  isDeleted     Boolean   @default(false)
+  deletedAt     DateTime?
+  deletedBy     String? // Admin ID who deleted
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  user      User?      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  likes     Like[]
+  reports   Report[]
+  postTags  PostTag[]
+  reactions Reaction[]
+  comments  Comment[]
+
+  @@index([userId])
+  @@index([gameId])
+  @@index([platform])
+  @@index([language])
+  @@index([createdAt])
+  @@index([isDeleted])
+  @@index([isAnonymous])
+
+  @@index([gameId, createdAt]) // For fetching game reviews sorted by date
+  @@index([platform, gameId, createdAt]) // For platform-specific game queries
+  @@index([isDeleted, createdAt]) // For filtering active posts
+}
+
+model Like {
+  id        String   @id @default(cuid())
+  userId    String? // Nullable for anonymous likes
+  postId    String
+  ipAddress String? // Track anonymous likes by IP
+  createdAt DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post Post  @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, postId])
+  @@index([postId])
+  @@index([userId])
+  @@index([ipAddress])
+}
+
+model Reaction {
+  id        String   @id @default(cuid())
+  userId    String?
+  postId    String
+  type      String
+  createdAt DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post Post  @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, userId])
+  @@index([postId])
+  @@index([userId])
+  @@index([type])
+}
+
+model Report {
+  id             String    @id @default(cuid())
+  userId         String
+  postId         String?
+  commentId      String?
+  reportedUserId String?
+  targetType     String    @default("POST") // "POST" | "PROFILE" | "COMMENT"
+  reason         String
+  details        String?
+  status         String    @default("PENDING") // "PENDING", "REVIEWED", "RESOLVED", "DISMISSED"
+  reviewedBy     String?
+  reviewedAt     DateTime?
+  resolution     String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  user          User @relation("Reporter", fields: [userId], references: [id], onDelete: Cascade)
+  post          Post? @relation(fields: [postId], references: [id], onDelete: Cascade)
+  comment       Comment? @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  reportedUser  User? @relation("ReportedUser", fields: [reportedUserId], references: [id], onDelete: Cascade)
+
+  @@index([postId])
+  @@index([commentId])
+  @@index([reportedUserId])
+  @@index([userId])
+  @@index([status])
+  @@index([targetType])
+}
+
+model ContactRequest {
+  id        String   @id @default(cuid())
+  userId    String?
+  type      String   // "BUG" | "FEATURE" | "ACCOUNT" | "PAYMENT" | "ABUSE" | "OTHER"
+  subject   String
+  message   String
+  status    String   @default("PENDING") // "PENDING" | "OPEN" | "RESOLVED"
+  resolution String?
+  meta      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([status])
+  @@index([createdAt])
+  @@index([userId])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  type      String // "SYSTEM", "LIKE", "COMMENT", "FOLLOW", "ADMIN"
+  title     String
+  message   String
+  link      String?
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([isRead])
+  @@index([createdAt])
+  @@index([userId, isRead, createdAt]) // For fetching unread notifications
+}
+
+model Comment {
+  id        String   @id @default(cuid())
+  postId    String
+  userId    String?
+  content   String
+  isDeleted Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reports Report[]
+
+  @@index([postId])
+  @@index([userId])
+  @@index([createdAt])
+}
+
+model Follow {
+  id          String   @id @default(cuid())
+  followerId  String
+  followingId String
+  createdAt   DateTime @default(now())
+
+  follower  User @relation("UserFollows", fields: [followerId], references: [id], onDelete: Cascade)
+  following User @relation("UserFollowers", fields: [followingId], references: [id], onDelete: Cascade)
+
+  @@unique([followerId, followingId])
+  @@index([followerId])
+  @@index([followingId])
+}
+
+model Tag {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  slug      String   @unique // URL-friendly version
+  count     Int      @default(0) // Number of posts with this tag
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  postTags    PostTag[]
+
+  @@index([name])
+  @@index([slug])
+  @@index([count]) // For popular tags
+}
+
+model PostTag {
+  id        String   @id @default(cuid())
+  postId    String
+  tagId     String
+  createdAt DateTime @default(now())
+
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  tag  Tag  @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, tagId])
+  @@index([postId])
+  @@index([tagId])
+}
+
+// Wishlist Model
+model Wishlist {
+  id           String    @id @default(cuid())
+  userId       String
+  gameId       String // Steam AppID or Itch.io game ID
+  gameName     String
+  gameImage    String?
+  platform     String // "steam" or "itch"
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, gameId, platform])
+  @@index([userId])
+  @@index([gameId])
+}
+
+// Trending Games Model
+model TrendingGame {
+  id          String   @id @default(cuid())
+  gameId      String // Steam AppID
+  rank        Int // 1-30
+  playerCount Int // Current players count
+  gameName    String? // Cache game name
+  gameImage   String? // Cache game image
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([gameId])
+  @@index([rank])
+  @@index([updatedAt])
+}
+
+model Badge {
+  id          String   @id @default(cuid())
+  code        String   @unique // Stable identifier, e.g., "early-adopter"
+  name        String
+  description String?
+  icon        String? // Emoji or URL to icon asset
+  themeColor  String? // Hex color for UI tint
+  category    String? // Optional grouping
+  isActive    Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  userBadges UserBadge[]
+
+  @@index([category])
+  @@index([isActive])
+}
+
+model UserBadge {
+  id        String   @id @default(cuid())
+  userId    String
+  badgeId   String
+  level     Int      @default(1) // Future: tiered badges
+  awardedAt DateTime @default(now())
+  note      String? // Optional presenter or context
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  badge Badge @relation(fields: [badgeId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, badgeId])
+  @@index([badgeId])
+  @@index([userId, awardedAt])
+}

@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm run fetch:*)",
+      "Bash(npm install:*)",
+      "Bash(npx playwright:*)",
+      "Bash(cat:*)",
+      "Bash(node -e:*)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}
