@@ -348,7 +348,7 @@ sudo su - gamestats
 cd /opt/suisen
 
 # リポジトリをクローン
-git clone https://github.com/birdrock926/suisen.git .
+git clone <your-repo-url> .
 ```
 
 ### 8.3 環境変数ファイル作成

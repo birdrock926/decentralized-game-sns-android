@@ -132,6 +132,7 @@ CRON_SECRET="openssl rand -base64 32"
 | [`docs/SETUP.md`](./docs/SETUP.md) | 本番環境セットアップ（Ubuntu + Cloudflare Tunnel） |
 | [`docs/API.md`](./docs/API.md) | API エンドポイント一覧 |
 | [`docs/ADMIN.md`](./docs/ADMIN.md) | 管理画面ガイド |
+| [`steam-data-publisher/`](./steam-data-publisher/) | Steamデータパブリッシャー（サブプロジェクト） |
 
 ## セキュリティ
 

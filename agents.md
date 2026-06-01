@@ -1,9 +1,9 @@
-# GameStats – Server Guide (2025-11)
+# GameStats — Developer Guide
 
 ## Overview
 
-- **Repo**: `suisen/` (Next.js 14 App Router + Prisma)
-- **Branch**: `claude/fix-steam-cors-errors-011k2xc2s4i8zPBS4dX81YHL`
+- **Stack**: Next.js 14 (App Router) + Prisma ORM
+- **Default Branch**: `main`
 - **Domain**: `api.gamestats.win` (Cloudflare Tunnel)
 - **Purpose**: モバイルアプリ（Android/iOS）向けバックエンドAPIサーバー
 
@@ -38,13 +38,17 @@
 - **State**: React Query
 - **Conventions**:
   - 共通レスポンス/バリデーション（`lib/api-response.ts`, `lib/validators/pagination.ts`）を必ず使用
-  - 安定性向上のための追加ガイド
-    - 破壊的変更は「追加→移行期間→削除」の3ステップ、必要なら `/api/v2/*` を併設
-    - 大規模マイグレーションは nullable/default で先に適用し、後から NOT NULL/unique を締める
-    - インデックス追加は必要に応じて SQL migration で `CREATE INDEX CONCURRENTLY`
-    - レスポンスは `jsonOk/jsonError` で統一し、`code` を必ず付与（監視・クライアント処理向上）
-    - 新規一覧系はページング必須、`limit` 上限100を守る
-    - ロールバック運用: `prisma migrate deploy` → 不具合時は `prisma migrate resolve --rolled-back <id>` で整合
+
+### API Development Guidelines
+
+| Rule | Detail |
+|------|--------|
+| **Response format** | `jsonOk` / `jsonError` で統一し、`code` を必ず付与 |
+| **Pagination** | 新規一覧系はページング必須、`limit` 上限100 |
+| **Breaking changes** | 追加 → 移行期間 → 削除 の3ステップ、必要なら `/api/v2/*` を併設 |
+| **Migration safety** | nullable/default で先に適用し、後から NOT NULL/unique を締める |
+| **Index creation** | 必要に応じて `CREATE INDEX CONCURRENTLY`（SQL migration） |
+| **Rollback** | `prisma migrate deploy` → 不具合時 `prisma migrate resolve --rolled-back <id>` |
 
 ## Key Features
 
@@ -74,6 +78,7 @@ DATABASE_URL="postgresql://gamestats_user:PASSWORD@localhost:5432/gamestats_db"
 # NextAuth
 NEXTAUTH_URL="https://api.gamestats.win"
 NEXTAUTH_SECRET="openssl rand -base64 32"
+MOBILE_JWT_SECRET="openssl rand -base64 32"
 MOBILE_JWT_SECRET="openssl rand -base64 32"
 
 # CORS (Mobile app)
@@ -217,13 +222,15 @@ NextAuth が email で User 検索
 - Secrets only in `.env`, never in `NEXT_PUBLIC_*`
 - Steam profile visibility default OFF (opt-in)
 
-## Recent Changes (2025-11, in progress)
+## Subproject: steam-data-publisher
 
-1. SteamDB/トップセラー用の静的JSON配信用サブプロジェクトを `steam-data-publisher/` として親ディレクトリ直下に追加。GitHub Actions + Cloudflare Pages で `top_sellers.json` / `trending_games.json` を生成・配信する構成に移行予定（まだ本番組み込み前）。
-2. そのサブプロジェクトでは Playwright で SteamDB Trending / Most Played をスクレイプする実装に変更済み（検索APIは使わない）。Actions の雛形は `.github/workflows/steam-data-publish.yml` にテンプレートとして配置。
-3. モバイルアプリ側はまだ Pages の JSON を優先取得する実装に切り替えていない（切り替える場合は Pages の公開URLが必要）。
+`steam-data-publisher/` は SteamDB から Trending/Most Played データを Playwright でスクレイピングし、
+静的 JSON として Cloudflare Pages で配信する独立サブプロジェクトです。
+GitHub Actions で定期実行（毎日）、Web アプリ側は Pages の JSON を優先取得します。
 
-## When unsure
+詳細は `steam-data-publisher/README.md` を参照。
 
-- Follow code over docs
-- Update this guide if you spot drift
+## Development Principles
+
+- コードがドキュメントより優先（差分があればコードが正）
+- このガイドに不整合があれば更新する
